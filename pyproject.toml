@@ -184,7 +184,8 @@ description = "Show flopy4.mf6 sync status vs. discovered MF6 binary"
 [tool.pixi.feature.test.tasks]
 test = { cmd = "pytest -v -n auto --dist worksteal", env = { MPLBACKEND = "Agg" } }
 smoke = { cmd = "pytest -v -n auto --dist worksteal --smoke", env = { MPLBACKEND = "Agg" } }
-results = { cmd = "pytest -v -n auto --dist worksteal test/mf6/check_results.py", env = { MPLBACKEND = "Agg" }, description = "Check that MF6 gives the same results for each release model as flopy4 writes it (needs the MF6 nightly build on the path)" }
+results = { cmd = "pytest -v -n auto --dist worksteal test/mf6/check_results.py --smoke", env = { MPLBACKEND = "Agg" }, description = "Check that MF6 gives the same results for each release model as flopy4 writes it (less the slowest; needs the MF6 nightly build on the path)" }
+results-all = { cmd = "pytest -v -n auto --dist worksteal test/mf6/check_results.py", env = { MPLBACKEND = "Agg" }, description = "Check that MF6 gives the same results for each release model as flopy4 writes it (including the slowest, as before a release; needs the MF6 nightly build on the path)" }
 bench = { cmd = "pytest benchmarks --benchmark-enable --benchmark-autosave --benchmark-columns=min,mean,stddev,rounds", env = { MPLBACKEND = "Agg" }, description = "Benchmark a tier (--bench-tier smoke|standard|large|full; default standard), saving results to .benchmarks/" }
 bench-memory = { cmd = "pytest benchmarks --memray --trace-python-allocators --hide-memray-summary", env = { MPLBACKEND = "Agg" }, description = "Peak memory per library, model and operation (pytest-memray; not on Windows), saving to .benchmarks/memory/" }
 bench-profile = { cmd = "pytest benchmarks/profile --benchmark-enable --benchmark-autosave --benchmark-columns=min,mean,stddev,rounds", env = { MPLBACKEND = "Agg" }, description = "Benchmark the profiling scenarios (benchmarks/profile/; -m 'not slow' for the quick ones)" }

@@ -2,10 +2,11 @@
 Result check: MF6 gives the same results for a model as flopy4 writes it as
 for the original files.
 
-Run with `pixi run -e dev results`. The file's name keeps it out of the default
-test run, since it runs MF6 twice for each model. Both runs use the `mf6` on
-the path, which should be the nightly build, as the MF6 classes are generated
-from MF6's develop branch.
+Run with `pixi run -e dev results`, or `results-all` to include the models that
+take MF6 minutes to run, as before a release. The file's name keeps it out of
+the default test run, since it runs MF6 twice for each model. Both runs use the
+`mf6` on the path, which should be the nightly build, as the MF6 classes are
+generated from MF6's develop branch.
 """
 
 import subprocess
@@ -39,6 +40,9 @@ NO_RESULTS: dict[str, set[str]] = {
     },
 }
 
+# models MF6 takes minutes to run
+SLOW = {"mf6/test/test016_Keating", "mf6/test/test059_mvlake_lak_ss"}
+
 TIMEOUT = 1800  # seconds, for each MF6 run
 
 
@@ -53,6 +57,8 @@ def _param(model_name):
         for cause, models in NO_RESULTS.items()
         if model_name in models
     ]
+    if model_name in SLOW:
+        marks.append(pytest.mark.slow)
     return pytest.param(model_name, marks=marks)
 
 
