@@ -2,6 +2,22 @@ format: jb-book
 root: index
 
 parts:
+  - caption: Overview
+    chapters:
+      - file: concepts
+        title: Concepts and terminology
+      - file: mf6-versions
+        title: MF6 versions
+
+  - caption: User Guide
+    chapters:
+      - file: examples/period-data
+        title: Period data
+      - file: examples/selection
+        title: Selecting cells
+      - file: migrating
+        title: Migrating from flopy3
+
   - caption: Examples
     chapters:
       - file: examples/quickstart
@@ -12,19 +28,6 @@ parts:
         title: Frenchman Flat
       - file: examples/circle
         title: Circle
-
-  - caption: Guide
-    chapters:
-      - file: concepts
-        title: Concepts and terminology
-      - file: examples/period-data
-        title: Period data
-      - file: mf6-versions
-        title: MF6 versions
-      - file: examples/selection
-        title: Selecting cells
-      - file: migrating
-        title: Migrating from flopy3
 
   - caption: Developer Notes
     chapters:
