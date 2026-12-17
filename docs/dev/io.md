@@ -1,16 +1,15 @@
 # Reading and writing
 
-How MF6 input files become components and back. The
-[architecture](architecture.md) page has the overview; this one goes
-through each stage.
+This page goes through how MF6 input files become components, and back.
+The [architecture](architecture.md) has the overview.
 
 ## Formats and the IO registry
 
-`Component.load` and `Component.write` dispatch by format through the
-registry in `flopy4/uio.py`. `flopy4/mf6/__init__.py` registers three
-formats for every `Component`:
+`Component.load` and `Component.write` look up a function by format in
+the registry in `flopy4/uio.py`. `flopy4/mf6/__init__.py` registers three
+formats for every component:
 
-| Format | Load | Write |
+| format | load | write |
 |---|---|---|
 | `mf6` (default) | `codec.load`, then `structure_component` | `unstructure`, external files, then `codec.dump` |
 | `json`, `toml` | `structure` | `unstructure`, materialized |
@@ -21,92 +20,93 @@ To add a format, register a loader and a writer for it.
 
 ### Parsing
 
-`codec/reader/` parses a file with lark. Two kinds of grammar exist:
+`codec/reader/` parses files with lark, with one of two kinds of grammar:
 
-- **Basic** (`grammar/basic.lark`): one grammar for every MF6 file. It
-  knows blocks, lines, tokens and comments, and nothing about any
-  component. Every value stays text; the converter types it from the
-  class. Numbers-only lines are kept as one `NUMBERS` token and lines of
-  words as one `RECORDS` token, so big blocks don't cost a Python object
-  per value. Files of 16 MB or more are memory-mapped.
-- **Typed** (`grammar/generated/<component>.lark`): a grammar per
-  component, generated at sync from its DFN, giving typed values.
-  `codec.loads(text, component="gwf-wel")` uses it. Loading a simulation
-  uses the basic grammar; the typed one is measured against it in
-  `benchmarks/test_parse.py`.
+- The basic grammar (`grammar/basic.lark`) reads every MF6 file. It knows
+  blocks, lines, tokens and comments, and nothing about any component.
+  Values stay text, for the converter to type from the class. A run of
+  number-only lines is one `NUMBERS` token, and a run of lines with words
+  one `RECORDS` token, so a big block doesn't cost a Python object per
+  value. Files of 16 MB or more are memory-mapped.
+- A typed grammar (`grammar/generated/<component>.lark`), generated at
+  sync from a component's DFN, gives typed values.
+  `codec.loads(text, component="gwf-wel")` uses one. Loading a simulation
+  doesn't yet: it uses the basic grammar, and `benchmarks/test_parse.py`
+  compares the two.
 
-The basic parser returns `{BLOCK_NAME: rows}`, with repeating blocks (a
-period block) kept with their header.
+The basic parser gives `{BLOCK_NAME: rows}`, with repeating blocks (period
+blocks) kept by their header.
 
 ### Structuring
 
-`converter/ingress/structure.py`, `structure_component(raw, cls, context)`:
+`structure_component(raw, cls, context)`, in
+`converter/ingress/structure.py`:
 
-1. Reads blocks in the class's schema order, options and dimensions
-   first, so later blocks can use them: aux names, which optional columns
-   are present, the package's own dimensions.
-2. Sends each row to the field whose key it starts with, else to the
-   block's untagged field (`spec.block_keys`).
-3. Reads arrays from their control records (`CONSTANT`, `INTERNAL`,
-   `OPEN/CLOSE`, with `FACTOR`, `IPRN`, `(BINARY)`), layered or not,
-   shaped by the dimensions in scope.
-4. Reads lists inline or from their own files, text or binary, into typed
-   rows (see [list fields](list-fields.md)).
-5. Records how the file wrote each array and list in the instance's
-   `write_context`, so writing it again reproduces the layout.
-6. Resolves the rows naming children ("bindings", `converter/binding.py`):
-   a name file's `PACKAGES` rows, a model list, `FILEIN` options. Each
-   child is loaded the same way.
+1. reads the blocks in the class's order, options and dimensions first,
+   since later blocks depend on them (aux names, which optional columns
+   are present, the package's own dimensions);
+2. sends each row to the field whose key it starts with, or else to the
+   block's untagged field (`spec.block_keys`);
+3. reads arrays by their control records (`CONSTANT`, `INTERNAL`,
+   `OPEN/CLOSE`, with `FACTOR`, `IPRN` and `(BINARY)`), layered or not,
+   shaped by the dimensions in scope;
+4. reads lists, inline or from their own files, text or binary, into
+   typed rows (see [list fields](list-fields.md));
+5. records how the file wrote each array and list in the component's
+   `write_context`, so writing it again does the same;
+6. loads the children named by the file's binding rows
+   (`converter/binding.py`): a name file's `PACKAGES` rows, a model list,
+   `FILEIN` options.
 
 Where one file type has two classes (`CHD6` is `Chd` or `Chdg`), the
-loader peeks at the file's options for `READASARRAYS` or `READARRAYGRID`.
+loader looks for `READASARRAYS` or `READARRAYGRID` in the file's options
+to choose.
 
-A `LoadContext` (`load_context.py`) travels down the tree: the simulation
-workspace (every relative path resolves there, as in MF6), the grid
-dimensions in scope, the parent's class, and the models an exchange
-connects.
+A `LoadContext` (`load_context.py`) is passed down the tree. It has the
+simulation workspace, which every relative path resolves against as in
+MF6, the grid dimensions in scope, the parent's class, and the models an
+exchange connects.
 
-`Package.load(path, dims=...)` loads a lone package, with dimensions
-given since there's no grid package to provide them.
+`Package.load(path, dims=...)` loads a package on its own. With no grid
+package to provide its dimensions, it takes them as an argument.
 
 ## Writing
 
 ### Unstructuring
 
 `converter/egress/unstructure.py` turns a component into
-`{block: values}`:
+`{block: values}`. It groups fields by their `block` metadata, turns
+children into name file rows and `FILEIN` options, and writes a period
+block for each period given. `annotate_arrays` then adds what the writer
+needs to know about each array and list: whether it's layered, its
+control record, and its file, if it has one.
 
-- groups fields by their `block` metadata;
-- turns child components into name file rows and `FILEIN` options;
-- slices period data by period, a block for each period given;
-- wraps arrays and lists with what the writer needs (`annotate_arrays`):
-  layering, the control record to use, files to write.
-
-Before a package is written, it syncs its row-count dimensions and
-checks its period keys, time series and observation references, and its
-primary and foreign keys (`keys.py`: a feature number exists, an MVR row
-names real packages). Each check raises on what MF6 would reject.
+Before writing, a package syncs its row-count dimensions, and checks its
+period keys, time series and observation references, and its keys
+(`keys.py`): that a feature number exists, or that an MVR row names real
+packages. Each check raises on input MF6 would reject.
 
 ### External files
 
-`external.py` writes arrays and lists that go to their own files, text or
-binary, before the component's own file is opened. A `write_session`
-spans one `write()` call tree and tracks these files, so components that
-name the same file are checked to hold the same values.
+`external.py` writes arrays and lists to their own files, text or
+binary, before opening the component's own file. A `write_session` spans
+a whole `write()`, so if two components name the same file, it checks
+they hold the same values.
 
 ### Rendering
 
-`codec/writer/` renders blocks with jinja (`templates/blocks.jinja`) and
-filters (`filters.py`) that format values, arrays and rows. Floats are
-written lossless by default: the shortest text that reads back as the
-same value.
+`codec/writer/` renders blocks with jinja templates
+(`templates/blocks.jinja`) and filters that format values, arrays and rows
+(`filters.py`). By default floats are written lossless: the shortest text
+that reads back as the same value.
 
 ### WriteContext
 
-`write_context.py` holds how to write: float precision, the array control
-record (`constant`, `internal`, `open/close`, `binary`), list files,
-NetCDF, strictness, and settings per array (`ArrayIO`) and per list
-(`ListIO`). A component resolves its settings from, highest first:
+A `WriteContext` (`write_context.py`) says how to write: float precision,
+the arrays' control record (`constant`, `internal`, `open/close`,
+`binary`), list files, NetCDF, strictness, and settings for single arrays
+(`ArrayIO`) and lists (`ListIO`). A component takes each setting from the
+first of these that sets it:
 
 1. the `write()` argument;
 2. the innermost `with WriteContext(...)` block;
@@ -115,13 +115,14 @@ NetCDF, strictness, and settings per array (`ArrayIO`) and per list
 
 ## NetCDF
 
-`netcdf.py` builds MF6's NetCDF input datasets (`NetCDFModel`, pydantic
-models over the package specs) for a model's griddata and period arrays,
-written when `use_netcdf` is set. `utils/netcdf_postprocess.py` brings
-MF6's own NetCDF output in line with flopy4's CF and CRS attributes.
+`netcdf.py` builds MF6 NetCDF input datasets for a model's griddata and
+period arrays, written when `use_netcdf` is set. `NetCDFModel` and its
+parts are pydantic models over the package specs.
+`utils/netcdf_postprocess.py` gives MF6's own NetCDF output the CF and
+CRS attributes flopy4 writes.
 
 ## Output
 
 `utils/heads_reader.py` and `utils/cbc_reader.py` read MF6's binary head
 and budget files into xarray, with grid coordinates from the binary grid
-file. A GWF model's `output` property exposes them after a run.
+file. After a run, a GWF model's `output` gives them.

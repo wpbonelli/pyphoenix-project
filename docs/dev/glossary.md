@@ -1,7 +1,7 @@
 # Developer glossary
 
-Terms used in flopy4's code and developer docs. MF6 and user-facing terms
-are in [concepts and terminology](../concepts.md).
+These are the terms flopy4's code and developer docs use. MF6's terms,
+and the ones users meet, are in [concepts and terminology](../concepts.md).
 
 ## Terms
 
