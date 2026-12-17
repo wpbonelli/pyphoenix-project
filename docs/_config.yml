@@ -16,3 +16,5 @@ repository:
 
 sphinx:
   extra_extensions: []
+  config:
+    myst_heading_anchors: 3

@@ -22,6 +22,10 @@ The library exposes MODFLOW 6 input and output through:
 - {doc}`examples/frenchman-flat` — real-world 87×87 DIS model from ScienceBase
 - {doc}`examples/circle` — DISV vertex grid with xugrid
 
+## Developers
+
+To work on flopy4, start with {doc}`dev/contributing` and {doc}`dev/architecture`.
+
 ## Source
 
 Source code is hosted at
