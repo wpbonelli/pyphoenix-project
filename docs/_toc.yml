@@ -6,8 +6,6 @@ parts:
     chapters:
       - file: concepts
         title: Concepts and terminology
-      - file: mf6-versions
-        title: MF6 versions
 
   - caption: User Guide
     chapters:
@@ -15,6 +13,8 @@ parts:
         title: Period data
       - file: examples/selection
         title: Selecting cells
+      - file: mf6-versions
+        title: MF6 compatibility
       - file: migrating
         title: Migrating from flopy3
 

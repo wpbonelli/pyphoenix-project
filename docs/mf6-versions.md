@@ -1,4 +1,4 @@
-# MF6 versions
+# MF6 compatibility
 
 `flopy4.mf6`'s classes are generated from MF6's definition (DFN) files, so
 each set of classes matches one MF6 version. `flopy4.mf6.MF6_VERSION` says
