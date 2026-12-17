@@ -24,9 +24,6 @@ MODELS = sorted(m for m in KNOWN_PASSING if not m.startswith("mf6/large/") and "
 
 # cause -> models whose rewrite gives different results
 RESULTS_DIFFER: dict[str, set[str]] = {
-    "an empty period block that ends a time-array series is dropped": {
-        "mf6/test/test001h_rch_array4",
-    },
     "DIMENSIONS isn't written for a list package with no rows": {
         "mf6/test/test029_lgr_parentchild",
         "mf6/test/test029_lgrsfr_parentchild",
