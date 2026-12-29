@@ -586,9 +586,11 @@ def sync(
                 stacklevel=2,
             )
 
+    from modflow_devtools.spec.formats.mf6_files import convert_dfns
+
     from flopy4.mf6.utils.codegen.dfn2py import _SKIP, check_mixins
 
-    dfns = registry.spec(schema_version=_DFN_SCHEMA_VERSION).components
+    dfns = convert_dfns(registry.spec(schema_version=_DFN_SCHEMA_VERSION)).components
     check_mixins(dfns)
     outdir.mkdir(parents=True, exist_ok=True)
 

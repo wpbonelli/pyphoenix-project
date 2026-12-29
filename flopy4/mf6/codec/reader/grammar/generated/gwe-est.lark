@@ -28,7 +28,7 @@ block: options__block | griddata__block
 
 options__block: _BEGIN "options"i [_remark] _NL options__fields _END "options"i
 griddata__block: _BEGIN "griddata"i [_remark] _NL griddata__fields _END "griddata"i
-options__fields: (save_flows__kw | zero_order_decay_water__kw | zero_order_decay_solid__kw | density_water__val | heat_capacity_water__val | latent_heat_vaporization__val | open_close_redirect _NL)*
+options__fields: (save_flows__kw | zero_order_decay_water__kw | zero_order_decay_solid__kw | density_water__val | heat_capacity_water__val | latent_heat_vaporization__val | export_array_netcdf__kw | open_close_redirect _NL)*
 griddata__fields: (porosity__val | decay_water__val | decay_solid__val | heat_capacity_solid__val | density_solid__val | open_close_redirect _NL)*
 save_flows__kw: "save_flows"i  [_remark] _NL
 zero_order_decay_water__kw: "zero_order_decay_water"i  [_remark] _NL
@@ -36,6 +36,7 @@ zero_order_decay_solid__kw: "zero_order_decay_solid"i  [_remark] _NL
 density_water__val: "density_water"i double [_remark] _NL
 heat_capacity_water__val: "heat_capacity_water"i double [_remark] _NL
 latent_heat_vaporization__val: "latent_heat_vaporization"i double [_remark] _NL
+export_array_netcdf__kw: "export_array_netcdf"i  [_remark] _NL
 porosity__val: "porosity"i [_remark] [_NL] array
 decay_water__val: "decay_water"i [_remark] [_NL] array
 decay_solid__val: "decay_solid"i [_remark] [_NL] array

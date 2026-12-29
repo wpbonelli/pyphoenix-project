@@ -19,7 +19,7 @@ class Rivg(Package):
     multi_package: ClassVar[bool] = True
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True),
+        "period": Header("integer", index=True, persistence="per_array", empty_clears=True),
     }
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
@@ -27,60 +27,58 @@ class Rivg(Package):
         "to-mvr": (("cellid",),),
     }
 
-    key_sets: ClassVar[dict[str, str]] = {
-        "bound": "<=maxbound",
-        "mover_provider": "<=maxbound",
-    }
-    key_set_when: ClassVar[dict[str, str]] = {
-        "mover_provider": "mover",
-    }
+    readarraygrid: ClassVar[bool] = True
 
-    readarraygrid: bool = keyword(
-        default=True,
-        block="options",
-        longname="use array-based grid input",
-    )
     auxiliary: Optional[NDArray[np.str_]] = array(
         default=None,
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to specify aux variables",
     )
     auxmultname: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="name of auxiliary variable for multiplier",
     )
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print calculated flows to listing file",
     )
     save_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="save RIV flows to budget file",
     )
-    obs: Optional[Obs] = child(block="options", keyword="obs6", direction="in")
+    obs: Optional[Obs] = child(
+        block="options", keyword="obs6", direction="in", option_label="directive"
+    )
     mover: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
     )
     export_array_netcdf: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="export array variables to netcdf output files.",
     )
     maxbound: Optional[int] = integer(
@@ -95,7 +93,8 @@ class Rivg(Package):
         shape=("nodes",),
         layered=True,
         netcdf=True,
-        fill_forward=True,
+        persistence="per_array",
+        empty_clears=True,
         longname="river stage",
     )
     cond: Optional[dict[int, FloatArrayLike | None]] = array(
@@ -104,7 +103,8 @@ class Rivg(Package):
         shape=("nodes",),
         layered=True,
         netcdf=True,
-        fill_forward=True,
+        persistence="per_array",
+        empty_clears=True,
         longname="river conductance",
     )
     rbot: Optional[dict[int, FloatArrayLike | None]] = array(
@@ -113,7 +113,8 @@ class Rivg(Package):
         shape=("nodes",),
         layered=True,
         netcdf=True,
-        fill_forward=True,
+        persistence="per_array",
+        empty_clears=True,
         longname="river bottom elevation",
     )
     aux: Optional[dict[int, dict[str, FloatArrayLike]]] = array(
@@ -122,7 +123,8 @@ class Rivg(Package):
         shape=("nodes",),
         layered=True,
         netcdf=True,
-        fill_forward=True,
+        persistence="per_array",
+        empty_clears=True,
         fk="options.auxiliary",
         longname="river auxiliary variable iaux",
     )

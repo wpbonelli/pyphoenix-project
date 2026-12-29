@@ -16,7 +16,7 @@ class Oc(Package):
     ftype: ClassVar[str] = "OC6"
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True),
+        "period": Header("integer", index=True, persistence="replace", empty_clears=True),
     }
 
     legacy_kwargs: ClassVar[dict[str, Legacy]] = {
@@ -59,6 +59,7 @@ class Oc(Package):
         optional=True,
         direction="out",
         keyword="budget",
+        option_label="directive",
     )
     budgetcsv_file: Optional[Path] = file(
         default=None,
@@ -67,6 +68,7 @@ class Oc(Package):
         optional=True,
         direction="out",
         keyword="budgetcsv",
+        option_label="directive",
     )
     track_file: Optional[Path] = file(
         default=None,
@@ -75,6 +77,7 @@ class Oc(Package):
         optional=True,
         direction="out",
         keyword="track",
+        option_label="directive",
     )
     trackcsv_file: Optional[Path] = file(
         default=None,
@@ -83,59 +86,69 @@ class Oc(Package):
         optional=True,
         direction="out",
         keyword="trackcsv",
+        option_label="directive",
     )
     track_release: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="track release",
     )
     track_exit: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="track domain exits",
     )
     track_subfeature_exit: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="track cell exits",
     )
     track_timestep: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="track timestep ends",
     )
     track_terminate: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="track termination",
     )
     track_weaksink: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="track weaksink exits",
     )
     track_usertime: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="track user-specified times",
     )
     track_dropped: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="track drops to water table",
     )
     scratch_buffer: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="buffer track events in scratch file instead of memory",
     )
     ntracktimes: Optional[int] = integer(
@@ -154,7 +167,8 @@ class Oc(Package):
         default=None,
         repr=False,
         block="period",
-        fill_forward=True,
+        persistence="replace",
+        empty_clears=True,
     )
 
 

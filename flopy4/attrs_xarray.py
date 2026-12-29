@@ -226,18 +226,21 @@ def _period_value(field: attrs.Attribute, da: xr.DataArray) -> dict:
     }
 
 
-def attrs_to_dataset(obj) -> xr.Dataset:
+def attrs_to_dataset(obj, *, separate_encoding: bool = False) -> xr.Dataset:
     """Flatten `obj`'s own scalar/array fields into a flat `xr.Dataset`.
 
     Attrs-typed child fields are skipped here -- see `attrs_to_datatree()`
     for those. A `numpy.ndarray`-valued field becomes a data variable,
     with dims named from its `shape` metadata when present (falling back
     to generic per-axis names otherwise); everything else becomes a
-    dataset-level attr.
+    dataset-level attr. When ``separate_encoding`` is True, option fields
+    labelled ``"layout"`` or ``"directive"`` in Layer 1 metadata are placed
+    under ``ds.encoding`` instead of ``ds.attrs``.
     """
     leaves, _, _ = _leaf_fields_and_children(obj)
     data_vars = {}
     ds_attrs = {}
+    ds_encoding: dict[str, dict[str, Any]] = {}
     for name, (field, value) in leaves.items():
         if isinstance(value, xr.DataArray):
             data_vars[name] = value
@@ -248,17 +251,19 @@ def attrs_to_dataset(obj) -> xr.Dataset:
         elif isinstance(value, np.ndarray):
             data_vars[name] = xr.DataArray(value, dims=_array_dims(field, name, value.ndim))
         elif is_array(field) and field.metadata.get("shape") and isinstance(value, (list, tuple)):
-            # A shape-tagged field whose value hasn't (yet) been coerced to
-            # a real ndarray -- e.g. assigned directly post-construction,
-            # bypassing whatever coercion __attrs_post_init__ normally does.
-            # The field's own metadata says it's array-shaped regardless of
-            # the value's current runtime type, so honor that rather than
-            # silently dropping it to a dataset-level attr.
             arr = np.asarray(value)
             data_vars[name] = xr.DataArray(arr, dims=_array_dims(field, name, arr.ndim))
+        elif separate_encoding and (label := field.metadata.get("option_label")) in (
+            "layout",
+            "directive",
+        ):
+            ds_encoding.setdefault(label, {})[name] = value
         else:
             ds_attrs[name] = value
-    return xr.Dataset(data_vars, attrs=ds_attrs)
+    ds = xr.Dataset(data_vars, attrs=ds_attrs)
+    if ds_encoding:
+        ds.encoding.update(ds_encoding)
+    return ds
 
 
 def _init_field_names(cls: type) -> set:
@@ -277,9 +282,15 @@ def _leaf_kwargs_from_dataset(cls: type, dataset: xr.Dataset) -> dict:
             kwargs[name] = _period_value(periods[name][0], da)
         elif name in field_names:
             kwargs[name] = da.values
-    for name, value in dataset.attrs.items():
-        if name in field_names:
-            kwargs[name] = value
+    for source in (
+        dataset.attrs,
+        dataset.encoding.get("layout", {}),
+        dataset.encoding.get("directive", {}),
+    ):
+        if isinstance(source, dict):
+            for name, value in source.items():
+                if name in field_names:
+                    kwargs[name] = value
     return kwargs
 
 

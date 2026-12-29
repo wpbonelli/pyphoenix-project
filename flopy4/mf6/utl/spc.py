@@ -7,7 +7,7 @@ from flopy4.mf6._types import TimeSeriesRef
 from flopy4.mf6.item import Item
 from flopy4.mf6.legacy import Legacy
 from flopy4.mf6.package import Package
-from flopy4.mf6.spec import Header, child, double, integer, keyword, list_, union
+from flopy4.mf6.spec import Header, child, double, hosted, integer, keyword, list_, union
 from flopy4.mf6.utl.ts import Ts
 
 
@@ -19,7 +19,7 @@ class Spc(Package):
     multi_package: ClassVar[bool] = True
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True),
+        "period": Header("integer", index=True, persistence="per_setting"),
     }
 
     legacy_kwargs: ClassVar[dict[str, Legacy]] = {
@@ -38,17 +38,24 @@ class Spc(Package):
 
     @attrs.define
     class StressPeriodData(Item):
-        bndno: int = integer(index=True, pk=True, key="bound", rule="ssm_package")
+        bndno: int = integer(index=True, pk=True)
         spcsetting: "Spc.Concentration | Spc.Temperature" = union()
 
+    flow_package: Optional[str] = hosted()
+    mixed: bool = hosted(default=False)
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     ts: list[Ts] = child(
-        block="options", keyword="ts6", direction="in", default=attrs.Factory(list)
+        block="options",
+        keyword="ts6",
+        direction="in",
+        option_label="logical",
+        default=attrs.Factory(list),
     )
     maxbound: Optional[int] = integer(
         default=None,
@@ -59,7 +66,7 @@ class Spc(Package):
         default=None,
         repr=False,
         block="period",
-        fill_forward=True,
+        persistence="per_setting",
         tagged=False,
         shape=("<=maxbound",),
         dim_required=True,

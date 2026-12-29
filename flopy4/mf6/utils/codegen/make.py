@@ -13,35 +13,72 @@ schema this replaces.
 from collections.abc import Mapping
 from dataclasses import dataclass
 from dataclasses import field as dc_field
+from functools import cache
 from os import PathLike
 from pathlib import Path
 from typing import Any
 
 import jinja2
-from modflow_devtools.dfns import dim_input, split_bound
-from modflow_devtools.dfns.schema import (
+from modflow_devtools.spec.formats.mf6_files import (
     Array,
     CellID,
     Component,
+    ComponentBase,
     Double,
     File,
     Integer,
     Record,
     String,
     admits,
+    convert_component,
+    dim_input,
+    split_bound,
 )
-from modflow_devtools.dfns.schema import (
+from modflow_devtools.spec.formats.mf6_files import (
     Keyword as KeywordField,
 )
-from modflow_devtools.dfns.schema import (
+from modflow_devtools.spec.formats.mf6_files import (
     List as ListField,
 )
-from modflow_devtools.dfns.schema import (
+from modflow_devtools.spec.formats.mf6_files import (
     Union as UnionField,
 )
+from modflow_devtools.spec.logical import load_logical
 
 from . import filters
 from .filters import ColumnSpec, FieldV3, ItemColumn, _dq, item_class, pascal_name, python_repr
+
+_VARIANT_FLAG_NAMES = frozenset({"readasarrays", "readarraygrid"})
+
+
+@cache
+def _option_labels() -> dict[str, str]:
+    """Return option-name to Layer 1 OptionLabel mapping from logical/options.toml."""
+    return {name: spec.label for name, spec in load_logical().options.options.items()}
+
+
+def _option_label(dfn_name: str, fallback: str | None = None) -> str | None:
+    labels = _option_labels()
+    if dfn_name in labels:
+        return labels[dfn_name]
+    if fallback is not None:
+        return labels.get(fallback)
+    return None
+
+
+def _to_layer3a(component: Any) -> Component:
+    if isinstance(component, ComponentBase):
+        return component  # type: ignore[return-value]
+    return convert_component(component)
+
+
+def _to_layer3a_map(dfns: Mapping[str, Any] | None) -> dict[str, Component] | None:
+    if dfns is None:
+        return None
+    if all(isinstance(c, ComponentBase) for c in dfns.values()):
+        return dict(dfns)
+    return {k: _to_layer3a(v) for k, v in dfns.items()}
+
 
 # Pre-computed context dataclasses
 
@@ -194,10 +231,8 @@ class ComponentSpec:
     exports: list[str] = dc_field(default_factory=list)
     # flopy3's constructor keywords, deprecated: name -> Legacy(...) source
     legacy_kwargs: dict[str, str] = dc_field(default_factory=dict)
-    # role -> key path
-    key_sets: dict[str, str | tuple[str, ...]] = dc_field(default_factory=dict)
-    # role -> the keyword option switching it on, if any
-    key_set_when: dict[str, str] = dc_field(default_factory=dict)
+    # Required variant flag options emitted as ClassVar[bool] = True constants
+    variant_flags: tuple[str, ...] = ()
 
 
 # Column-schema-dict builders
@@ -213,7 +248,7 @@ class ComponentSpec:
 def _item_columns(
     columns: list[ColumnSpec],
     unions: "Mapping[str, tuple[list[str], list[str]]] | None" = None,
-    children: "Mapping[str, list[str]] | None" = None,
+    children: "Mapping[str, tuple[list[str], dict[str, str] | None]] | None" = None,
 ) -> list[ItemColumn]:
     """Build the rendered columns of an Item class from ColumnSpecs.
 
@@ -260,12 +295,14 @@ def _item_columns(
                     f"file column {name!r}: expected one keyword, got {pending_prefix}"
                 )
             keyword = pending_prefix.pop().lower() if pending_prefix else None
-            if targets := children.get(name):
+            if found_child := children.get(name):
+                targets, hosts = found_child
                 item = filters.child_column(
                     filters.module_name(targets[0]),
                     [filters.class_name(t) for t in targets],
                     f.direction,
                     keyword,
+                    hosts=hosts,
                     optional=optional,
                 )
             else:
@@ -295,11 +332,11 @@ def _item_columns(
                 fk=key.path if key else None,
                 pk=pkey is not None,
                 allow_zero=getattr(f, "allow_zero", False),
-                key=key.key if key else None,
+                key=getattr(key, "key", None) if key else None,
                 # a pk and fk on one column share their scope (MAW's
                 # angledata icon, within ifno)
                 scope=(key and key.scope) or (pkey and pkey.scope) or None,
-                rule=key.rule if key else None,
+                rule=getattr(key, "rule", None) if key else None,
                 optional=optional,
                 time_series=ts,
             )
@@ -424,7 +461,10 @@ _PY_NAMES = {
 
 
 def _build_field_spec(
-    f: FieldV3, block_name: str, linked_dims: frozenset[str] | set[str] = frozenset()
+    f: FieldV3,
+    block_name: str,
+    linked_dims: frozenset[str] | set[str] = frozenset(),
+    option_label: str | None = None,
 ) -> FieldSpec:
     generatable = filters.is_generatable(f)
     # Strip 'record' suffix from file record names for a cleaner API
@@ -438,7 +478,12 @@ def _build_field_spec(
     else:
         py_name = filters.safe_name(f.name)
     if generatable:
-        spec_call_str = filters.field_call(f, block_name, linked_dim=py_name in linked_dims)
+        spec_call_str = filters.field_call(
+            f,
+            block_name,
+            linked_dim=py_name in linked_dims,
+            option_label=option_label,
+        )
     else:
         spec_call_str = ""
     return FieldSpec(
@@ -472,7 +517,8 @@ def _expand_record_field(f: Record, block_name: str) -> tuple[list[FieldSpec], l
     specs: list[FieldSpec] = []
     gen_fields: list[FieldV3] = []
     for child in expandable:
-        spec = _build_field_spec(child, block_name)
+        label = _option_label(child.name, fallback=f.name) if block_name == "options" else None
+        spec = _build_field_spec(child, block_name, option_label=label)
         specs.append(spec)
         if spec.generatable:
             gen_fields.append(child)
@@ -541,7 +587,7 @@ def _build_list_item_specs(
     list_field: ListField,
     class_name: str,
     used_names: set[str],
-    children: "Mapping[str, list[str]] | None" = None,
+    children: "Mapping[str, tuple[list[str], dict[str, str] | None]] | None" = None,
 ) -> tuple[list[ItemClassSpec], str, ItemUnionSpec | None]:
     """Build the Item class(es) for a list's elements, wherever the list is
     (any block, repeating or not), mirroring the DFN's element. Returns
@@ -589,7 +635,7 @@ def _union_arm_specs(
     fields: "list[tuple[str, FieldV3]]",
     used_names: set[str],
     nested_union_cache: "dict[tuple[str, ...], list[str]]",
-    children: "Mapping[str, list[str]] | None" = None,
+    children: "Mapping[str, tuple[list[str], dict[str, str] | None]] | None" = None,
 ) -> "tuple[list[ItemClassSpec], dict[str, tuple[list[str], list[str]]]]":
     """Build the classes for the union fields among ``fields`` whose arms
     need them (see filters.needs_class). Returns them, and each such
@@ -644,7 +690,7 @@ def _build_arm_specs_from_union(
     nested_union_cache: "dict[tuple[str, ...], list[str]]",
     *,
     name_hint: str = "",
-    children: "Mapping[str, list[str]] | None" = None,
+    children: "Mapping[str, tuple[list[str], dict[str, str] | None]] | None" = None,
 ) -> list[ItemClassSpec]:
     """Build one ItemClassSpec per arm of a list's union element (see
     _build_arm_spec), but for its keyword arms, which are words: OC's
@@ -676,7 +722,7 @@ def _build_arm_spec(
     name_hint: str = "",
     top_level: bool = True,
     class_name: str = "",
-    children: "Mapping[str, list[str]] | None" = None,
+    children: "Mapping[str, tuple[list[str], dict[str, str] | None]] | None" = None,
 ) -> list[ItemClassSpec]:
     """Build the keyword-led Item class for one union arm, or for a tagged
     list's record item -- each line starts with (or, LAK-style, contains)
@@ -1229,11 +1275,11 @@ def _element_unions(f: ListField) -> list[UnionField]:
 
 def _column_children(
     component: Component, f: FieldV3, dfns: Mapping[str, Component] | None
-) -> dict[str, list[str]]:
+) -> dict[str, tuple[list[str], dict[str, str] | None]]:
     """A list's file column naming a component flopy4 has a class for, with
-    the components it can name (LAK's ``ifno TAB6 FILEIN <file>``, a
-    utl-laktab; SSM's SPC6 file, a utl-spc or utl-spca; SFR's period
-    ``CROSS_SECTION TAB6 FILEIN <file>``, a utl-sfrtab), or nothing."""
+    the components it can name and any ``hosts`` mapping (LAK's ``ifno TAB6
+    FILEIN <file>``, a utl-laktab; SSM's SPC6 file, a utl-spc or utl-spca;
+    SFR's period ``CROSS_SECTION TAB6 FILEIN <file>``, a utl-sfrtab)."""
     if not isinstance(f, ListField):
         return {}
     if unions := _element_unions(f):
@@ -1248,21 +1294,21 @@ def _column_children(
     targets = resolve_link(component, path, link, dfns, by_content=True)
     if not all(_has_class(t, link, dfns) for t in targets):
         return {}
-    return {path.split(".", 1)[1]: targets}
+    return {path.split(".", 1)[1]: (targets, link.hosts)}
 
 
 def _arm_column_children(
     component: Component, f: ListField, union: UnionField, dfns: Mapping[str, Component] | None
-) -> dict[str, list[str]]:
+) -> dict[str, tuple[list[str], dict[str, str] | None]]:
     """A list's file columns naming components, from a union's arms."""
-    children = {}
+    children: dict[str, tuple[list[str], dict[str, str] | None]] = {}
     for arm in union.arms.values():
         for name, m in (arm.fields or {}).items() if isinstance(arm, Record) else ():
             if not (isinstance(m, File) and m.component):
                 continue
             targets = resolve_link(component, f"{f.name}.{name}", m, dfns, by_content=True)
             if all(_has_class(t, m, dfns) for t in targets):
-                children[name] = targets
+                children[name] = (targets, m.hosts)
     return children
 
 
@@ -1323,6 +1369,8 @@ def _child_field_spec(
         args += f', keyword="{keyword}", direction="{direction}"'
     elif isinstance(f, File) and not f.mode_keyword:  # KEYWORD <file>, e.g. TDIS6
         args += f', keyword="{f.name}"'
+    if block_name == "options" and (label := _option_label(f.name)):
+        args += f', option_label="{label}"'
     if filters.is_list_field(f):
         annotation, call = f"list[{cls}]", f"child({args}, default=attrs.Factory(list))"
     elif f.optional:
@@ -1386,94 +1434,137 @@ def _legacy_kwargs(component: Component) -> dict[str, str]:
     }
 
 
-# Reference fields' constructor names, where they aren't the DFN's: a
-# solution takes its models as `models`, as it did before the DFNs keyed
-# them (see `Solution.models`).
-_REFERENCE_ALIASES = {"slnmnames": "models"}
-
-
 def _row_columns(component: Component, f: FieldV3, link: File) -> tuple[str, ...]:
     """The child attribute each column of a binding row holds (see
-    `flopy4.mf6.converter.binding`), by the column's role in the DFN: the
-    type the file's ``component_ftype`` names (``ftype``), the file
-    (``filename``), the child's key (``pk``, its ``name``), or a key to
-    the parent's models (``fk``, a reference field of the column's name)."""
+    `flopy4.mf6.converter.binding`), derived from Layer 3a ``File.hosts``:
+    ``ftype`` for ``component_ftype``, ``filename`` for the file field,
+    ``name`` for a column hosted as logical ``"name"``, and the column's
+    Python name for any other hosted column (exchange model references,
+    solution models)."""
     assert isinstance(f, ListField) and isinstance(f.item, Record)
+    col_to_logical = {col: logical for logical, col in (link.hosts or {}).items()}
     columns = []
     for name, m in (f.item.fields or {}).items():
         if name == link.component_ftype:
             columns.append("ftype")
         elif m is link:
             columns.append("filename")
-        elif getattr(m, "pk", False):
+        elif col_to_logical.get(name) == "name" or getattr(m, "pk", False):
             columns.append("name")
-        elif getattr(m, "fk", None):
+        elif name in col_to_logical or getattr(m, "fk", None):
             columns.append(filters.safe_name(name))
         else:
             raise ValueError(f"{component.name}.{f.name}: no role for column {name!r}")
     return tuple(columns)
 
 
-def _binding_row(
+def _hosted_bindings(
     component: Component, dfns: Mapping[str, Component]
-) -> tuple[Component, ListField, File] | None:
-    """The list naming the component in its parent's name file (the
-    simulation's exchanges, for an exchange), with the parent and the
-    list's file column, or None. Such a list's file column picks its
-    component by a ``component_ftype`` column."""
+) -> list[tuple[Component, Record, File]]:
+    """Return every parent ``(parent, row_record, file_field)`` hosting
+    logical attributes for ``component`` via Layer 3a ``File.hosts``."""
+    found: list[tuple[Component, Record, File]] = []
     for parent in dfns.values():
         if not _is_child_of(component, parent):
             continue
         for _, f in filters.flat_fields(parent):
-            if not isinstance(f, ListField) or not isinstance(f.item, Record):
+            if not isinstance(f, ListField):
                 continue
-            found = _find_link(f)
-            if found is None or found[1].component_ftype is None:
-                continue
-            if component.name in resolve_link(parent, found[0], found[1], dfns):
-                return parent, f, found[1]
-    return None
+            records: list[Record] = []
+            if isinstance(f.item, Record):
+                records.append(f.item)
+            elif isinstance(f.item, UnionField):
+                records.extend(arm for arm in f.item.arms.values() if isinstance(arm, Record))
+            for rec in records:
+                for col_name, m in (rec.fields or {}).items():
+                    if not (isinstance(m, File) and m.component and m.hosts):
+                        continue
+                    by_content = m.component_ftype is None
+                    if component.name in resolve_link(
+                        parent, f"{f.name}.{col_name}", m, dfns, by_content=by_content
+                    ):
+                        found.append((parent, rec, m))
+    return found
 
 
-def _reference_specs(
+def _hosted_specs(
     component: Component, dfns: Mapping[str, Component] | None
 ) -> tuple[list[FieldSpec], list[str]]:
-    """The component's reference fields (see `flopy4.spec.reference`) and
-    their imports: the columns of its row in its parent's name file keyed
-    (``fk``) to the parent's models, in row order, named as the parent's
-    ``row`` names them (see `_row_columns`). An exchange's ``exgmnamea``
-    and ``exgmnameb``, a solution's ``slnmnames``."""
-    found = _binding_row(component, dfns) if dfns is not None else None
-    if found is None:
+    """Generate ``hosts``-backed attributes on ``component`` uniformly from
+    Layer 3a ``File.hosts`` bindings.
+
+    Name-file model references (``sim-nam.exchanges`` -> ``Exchange``,
+    ``sim-nam.solutiongroup`` -> ``Solution``) become ``reference(...)``
+    fields tagged with ``hosted=<logical_attr>``. Parent-row attributes on
+    list-row children (``gwt-ssm``/``gwe-ssm`` ``fileinput`` -> ``Spc``/
+    ``Spca``, ``gwf-lak``/``gwf-sfr`` tables -> ``Laktab``/``Sfrtab``)
+    become ``hosted(...)`` attributes populated on attach.
+    """
+    if dfns is None:
         return [], []
-    parent, f, link = found
-    columns = zip(_row_columns(parent, f, link), (f.item.fields or {}).items())
-    specs = []
-    for py_name, (name, m) in columns:
-        if not (fk := getattr(m, "fk", None)):
-            continue
-        if fk.component or fk.block != "models":
-            raise NotImplementedError(f"{component.name}.{name}: a reference to {fk.path}")
-        args = []
-        if isinstance(m, Array):
-            annotation = "list[Model | str]"
-        else:
-            annotation = "Model | str | None"
-            args += ["many=False"] + ([] if m.optional else ["required=True"])
-        if alias := _REFERENCE_ALIASES.get(name):
-            args.append(f'alias="{alias}"')
-        specs.append(
-            FieldSpec(
-                dfn_name=name,
-                py_name=py_name,
-                type_annotation=annotation,
-                spec_call=f"reference({', '.join(args)})",
-                generatable=True,
-            )
-        )
-    if not specs:
-        return [], []
-    return specs, ["from flopy4.mf6.model import Model", "from flopy4.spec import reference"]
+    specs: list[FieldSpec] = []
+    imports: list[str] = []
+    seen_hosted: set[str] = set()
+    for parent, rec, link in _hosted_bindings(component, dfns):
+        rec_fields = rec.fields or {}
+        for logical_attr, col_name in (link.hosts or {}).items():
+            if logical_attr == "name":
+                continue  # Component.name already holds the child's name
+            m = rec_fields.get(col_name)
+            if m is None:
+                continue
+            if link.component_ftype is not None:
+                # Name-file binding row (sim-nam exchanges / solutiongroup)
+                py_name = filters.safe_name(col_name)
+                if py_name in seen_hosted:
+                    continue
+                seen_hosted.add(py_name)
+                args: list[str] = []
+                if isinstance(m, Array):
+                    annotation = "list[Model | str]"
+                    if logical_attr != col_name:
+                        args.append(f'alias="{logical_attr}"')
+                else:
+                    annotation = "Model | str | None"
+                    args += ["many=False"] + ([] if m.optional else ["required=True"])
+                args.append(f'hosted="{logical_attr}"')
+                specs.append(
+                    FieldSpec(
+                        dfn_name=col_name,
+                        py_name=py_name,
+                        type_annotation=annotation,
+                        spec_call=f"reference({', '.join(args)})",
+                        generatable=True,
+                    )
+                )
+                imports.extend(
+                    ["from flopy4.mf6.model import Model", "from flopy4.spec import reference"]
+                )
+            else:
+                # List-row child binding (SSM -> Spc/Spca, LAK/SFR -> tables)
+                py_name = filters.safe_name(logical_attr)
+                if py_name in seen_hosted:
+                    continue
+                seen_hosted.add(py_name)
+                if isinstance(m, KeywordField):
+                    annotation = "bool"
+                    call = "hosted(default=False)"
+                elif isinstance(m, Integer):
+                    annotation = "Optional[int]"
+                    call = "hosted()"
+                else:
+                    annotation = "Optional[str]"
+                    call = "hosted()"
+                specs.append(
+                    FieldSpec(
+                        dfn_name=logical_attr,
+                        py_name=py_name,
+                        type_annotation=annotation,
+                        spec_call=call,
+                        generatable=True,
+                    )
+                )
+    return specs, imports
 
 
 # Package types sharing one model field: a model has one discretization.
@@ -1563,8 +1654,10 @@ def build_component_spec(
     developmode: bool = False,
     dfns: Mapping[str, Component] | None = None,
 ) -> ComponentSpec:
-    """Build all template context for a DFN component. `dfns`, all the
-    components, resolves links to other components by type."""
+    """Build all template context for a Layer 3a component. `dfns`, all the
+    components, resolves links and ``hosts`` bindings to other components."""
+    component = _to_layer3a(component)
+    dfns = _to_layer3a_map(dfns)
     derived_dims = filters.derived_dims(component)
     all_fields = [
         (block_name, filters.canonical_shape(f, derived_dims))
@@ -1594,6 +1687,18 @@ def build_component_spec(
             f"found {sorted(_fill_forward_blocks)}"
         )
     _ff_block = next(iter(_fill_forward_blocks), None)
+    _ff_header = (
+        component.blocks[_ff_block].header
+        if _ff_block is not None and component.blocks and _ff_block in component.blocks
+        else None
+    )
+    _ff_persistence_meta: dict[str, Any] = {}
+    if _ff_header is not None and _ff_header.persistence != "none":
+        _ff_persistence_meta["persistence"] = _ff_header.persistence
+        if _ff_header.empty_clears:
+            _ff_persistence_meta["empty_clears"] = True
+    else:
+        _ff_persistence_meta["fill_forward"] = True
 
     has_maxbound = filters.has_dimensions_block(component)
     # The fill-forward block's own list field (there's at most one, per
@@ -1655,22 +1760,23 @@ def build_component_spec(
         # required-maxbound default of 0.
         _linked_dims = _linked_dims | {"maxbound"}
 
-    extra_imports: list[str] = []  # child fields' imports
-    # reference fields first, in row order
-    _reference_fields, _reference_imports = _reference_specs(component, dfns)
-    prefix_specs.extend(_reference_fields)
-    extra_imports.extend(_reference_imports)
+    extra_imports: list[str] = []  # child and hosted fields' imports
+    # hosted fields first (reference fields on Exchange/Solution, hosted attrs on Spc/tables)
+    _hosted_fields, _hosted_imports = _hosted_specs(component, dfns)
+    prefix_specs.extend(_hosted_fields)
+    extra_imports.extend(_hosted_imports)
+    variant_flags: list[str] = []
     _period_item: str | None = None  # element type of the fill-forward block's list
     _readarray_period_fields: list[FieldV3] = []  # READARRAY period fields (CHDG, DRNG …)
     _dynamically_named_period_fields: list[tuple] = []  # (list, array, fk): RCHA's aux
     _repeating_array_fields: list[FieldV3] = []  # repeating block's own array field
 
-    # Lists' file columns naming components, by list (LAK's tables).
+    # Lists' file columns naming components, by list (LAK's tables, SSM's fileinput).
     _column_links = {
         f.name: columns for _, f in all_fields if (columns := _column_children(component, f, dfns))
     }
     for columns in _column_links.values():
-        for targets in columns.values():
+        for targets, _ in columns.values():
             extra_imports.extend(
                 f"from {_component_module(t)} import {filters.class_name(t)}" for t in targets
             )
@@ -1685,6 +1791,15 @@ def build_component_spec(
         return elem
 
     for block_name, f in all_fields:
+        if (
+            block_name == "options"
+            and f.name in _VARIANT_FLAG_NAMES
+            and isinstance(f, KeywordField)
+            and not f.optional
+        ):
+            variant_flags.append(f.name)
+            continue
+
         if f.name in child_fields:
             link, targets = links[f.name]
             if filters.is_model_nam(component.name) and link.component_ftype is not None:
@@ -1739,7 +1854,7 @@ def build_component_spec(
                         "string",
                         metadata={
                             "block": block_name,
-                            "fill_forward": True,
+                            **_ff_persistence_meta,
                             "valid": valid,
                             **_untagged(f),
                         },
@@ -1826,12 +1941,15 @@ def build_component_spec(
         if filters.is_tagged_list(f) and not filters.is_file_list(f):
             py_words = _strip_record_words(f.name)
             elem = _add_list_items(f, pascal_name("_".join(py_words)))
+            list_meta: dict[str, Any] = {"block": block_name}
+            if block_name == "options" and (label := _option_label(f.name)):
+                list_meta["option_label"] = label
             target.append(
                 FieldSpec(
                     dfn_name=f.name,
                     py_name=filters.safe_name("_".join(py_words)),
                     type_annotation=f"Optional[list[{elem}]]",
-                    spec_call=_ml_field("list_", metadata={"block": block_name}),
+                    spec_call=_ml_field("list_", metadata=list_meta),
                     generatable=True,
                 )
             )
@@ -1843,10 +1961,13 @@ def build_component_spec(
             inner_class_specs.extend(record_specs)
             outer_spec = record_specs[-1]
             clean_name = filters.safe_name("_".join(_strip_record_words(f.name)))
+            rec_meta: dict[str, Any] = {"block": block_name}
+            if block_name == "options" and (label := _option_label(f.name)):
+                rec_meta["option_label"] = label
             # plain values (a bool, the file's text, a tuple...) make the record
             inner_spec_call = _ml_field(
                 "record",
-                metadata={"block": block_name},
+                metadata=rec_meta,
                 converter=f"{outer_spec.class_name}.convert",
             )
             target.append(
@@ -1865,7 +1986,8 @@ def build_component_spec(
             target.extend(specs)
             generatable_field_objects.extend((block_name, gf) for gf in gen_fields)
         else:
-            spec = _build_field_spec(f, block_name, _linked_dims)
+            label = _option_label(f.name) if block_name == "options" else None
+            spec = _build_field_spec(f, block_name, _linked_dims, option_label=label)
             target.append(spec)
             if spec.generatable:
                 generatable_field_objects.append((block_name, f))
@@ -1963,7 +2085,7 @@ def build_component_spec(
     # elements per period: the same element classes a list in any other
     # block gets, in a dict keyed by period.
     if _period_item is not None:
-        _spd_meta: dict[str, Any] = {"block": _ff_block, "fill_forward": True}
+        _spd_meta: dict[str, Any] = {"block": _ff_block, **_ff_persistence_meta}
         if _ff_list is not None:
             _spd_meta |= _untagged(_ff_list)
         # The DIMENSIONS field bounding each period's rows, unless it's
@@ -2005,7 +2127,7 @@ def build_component_spec(
                 _ra_meta["index"] = True
             if getattr(_ra_f, "netcdf", False):
                 _ra_meta["netcdf"] = True
-            _ra_meta["fill_forward"] = True
+            _ra_meta |= _ff_persistence_meta
             if longname := getattr(_ra_f, "longname", None):
                 _ra_meta["longname"] = longname.replace("\\_", "_")
             _ra_base = (
@@ -2039,7 +2161,7 @@ def build_component_spec(
         _na_meta["layered"] = getattr(_arr, "layered", False)
         if getattr(_arr, "netcdf", False):
             _na_meta["netcdf"] = True
-        _na_meta["fill_forward"] = True
+        _na_meta |= _ff_persistence_meta
         _na_meta["fk"] = _fk
         if longname := getattr(_arr, "longname", None):
             _na_meta["longname"] = longname.replace("\\_", "_")
@@ -2132,7 +2254,7 @@ def build_component_spec(
         has_derived_dims=bool(_derived_dims),
         has_optional_child=any(
             fs.generatable
-            and fs.spec_call.startswith("child(")
+            and fs.spec_call.startswith(("child(", "hosted("))
             and "Optional[" in fs.type_annotation
             for fs in field_specs
         ),
@@ -2194,10 +2316,7 @@ def build_component_spec(
         has_readarray_period=bool(_readarray_period_fields),
         exports=_exports,
         legacy_kwargs=legacy_kwargs,
-        key_sets={role: ks.path for role, ks in sorted((component.keys or {}).items())},
-        key_set_when={
-            role: ks.when for role, ks in sorted((component.keys or {}).items()) if ks.when
-        },
+        variant_flags=tuple(variant_flags),
     )
 
 
@@ -2286,6 +2405,7 @@ def make_modules(
     """
     outdir = Path(outdir)
     skip = skip or set()
+    dfns = _to_layer3a_map(dfns) or {}
     env = _get_env()
     specs = []
     for name, component in dfns.items():

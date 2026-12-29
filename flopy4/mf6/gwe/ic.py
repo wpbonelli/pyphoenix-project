@@ -17,12 +17,14 @@ class Ic(Package):
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="export array variables to layered ascii files.",
     )
     export_array_netcdf: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="export array variables to netcdf output files.",
     )
     strt: FloatArrayLike = array(

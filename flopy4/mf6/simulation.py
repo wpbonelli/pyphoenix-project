@@ -25,39 +25,47 @@ class Simulation(SimulationMethods, WorkspaceComponent):
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="continue if not converged",
     )
     nocheck: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="turn off checking",
     )
     memory_print_option: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
+        option_label="directive",
         longname="memory print option",
     )
     profile_option: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
+        option_label="directive",
         longname="profiling option",
     )
     maxerrors: Optional[int] = integer(
         default=None,
         block="options",
         optional=True,
+        option_label="directive",
         longname="maximum number of errors",
     )
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
-    hpc: Optional[Hpc] = child(block="options", keyword="hpc6", direction="in")
+    hpc: Optional[Hpc] = child(
+        block="options", keyword="hpc6", direction="in", option_label="directive"
+    )
     tdis: Tdis = child(block="timing", keyword="tdis6", default=attrs.Factory(Tdis))
     models: list[Model] = child(
         block="models", row=("ftype", "filename", "name"), default=attrs.Factory(list)

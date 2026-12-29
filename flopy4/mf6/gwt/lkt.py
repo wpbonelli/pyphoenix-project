@@ -34,7 +34,7 @@ class Lkt(Package):
     multi_package: ClassVar[bool] = True
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True),
+        "period": Header("integer", index=True, persistence="per_setting"),
     }
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
@@ -113,6 +113,7 @@ class Lkt(Package):
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to specify name of corresponding flow package",
     )
     auxiliary: Optional[NDArray[np.str_]] = array(
@@ -120,41 +121,48 @@ class Lkt(Package):
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to specify aux variables",
     )
     flow_package_auxiliary_name: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to specify name of concentration auxiliary variable in flow package",
     )
     boundnames: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     print_concentration: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print calculated stages to listing file",
     )
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print calculated flows to listing file",
     )
     save_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="save lake flows to budget file",
     )
     concentration_file: Optional[Path] = file(
@@ -164,6 +172,7 @@ class Lkt(Package):
         optional=True,
         direction="out",
         keyword="concentration",
+        option_label="directive",
     )
     budget_file: Optional[Path] = file(
         default=None,
@@ -172,6 +181,7 @@ class Lkt(Package):
         optional=True,
         direction="out",
         keyword="budget",
+        option_label="directive",
     )
     budgetcsv_file: Optional[Path] = file(
         default=None,
@@ -180,11 +190,18 @@ class Lkt(Package):
         optional=True,
         direction="out",
         keyword="budgetcsv",
+        option_label="directive",
     )
     ts: list[Ts] = child(
-        block="options", keyword="ts6", direction="in", default=attrs.Factory(list)
+        block="options",
+        keyword="ts6",
+        direction="in",
+        option_label="logical",
+        default=attrs.Factory(list),
     )
-    obs: Optional[Obs] = child(block="options", keyword="obs6", direction="in")
+    obs: Optional[Obs] = child(
+        block="options", keyword="obs6", direction="in", option_label="directive"
+    )
     packagedata: Optional[list[Packagedata]] = list_(
         default=None,
         block="packagedata",
@@ -195,7 +212,7 @@ class Lkt(Package):
         default=None,
         repr=False,
         block="period",
-        fill_forward=True,
+        persistence="per_setting",
         tagged=False,
     )
 

@@ -14,7 +14,7 @@ class Hfb(Package):
     ftype: ClassVar[str] = "HFB6"
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True),
+        "period": Header("integer", index=True, persistence="replace", empty_clears=True),
     }
 
     @attrs.define
@@ -27,6 +27,7 @@ class Hfb(Package):
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="model print input to listing file",
     )
     maxhfb: Optional[int] = integer(
@@ -38,7 +39,8 @@ class Hfb(Package):
         default=None,
         repr=False,
         block="period",
-        fill_forward=True,
+        persistence="replace",
+        empty_clears=True,
         tagged=False,
         shape=("<=maxhfb",),
     )

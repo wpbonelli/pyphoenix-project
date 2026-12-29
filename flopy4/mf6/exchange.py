@@ -25,6 +25,24 @@ class Exchange(Package, ABC):
         exgmnameb: "Model | str | None"
 
     @property
+    def model1(self) -> "Model | str | None":
+        """Return the first model connected by this exchange (hosted as ``exgmnamea``)."""
+        return self.exgmnamea
+
+    @model1.setter
+    def model1(self, value: "Model | str | None") -> None:
+        self.exgmnamea = value
+
+    @property
+    def model2(self) -> "Model | str | None":
+        """Return the second model connected by this exchange (hosted as ``exgmnameb``)."""
+        return self.exgmnameb
+
+    @model2.setter
+    def model2(self, value: "Model | str | None") -> None:
+        self.exgmnameb = value
+
+    @property
     def model_types(self) -> tuple[str, str]:
         """The types of the models the exchange connects, in order:
         ``("gwf", "gwt")`` for GWF-GWT, from its ftype (``GWF6-GWT6``)."""

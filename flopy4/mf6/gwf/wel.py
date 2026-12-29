@@ -22,21 +22,13 @@ class Wel(Package):
     multi_package: ClassVar[bool] = True
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True),
+        "period": Header("integer", index=True, persistence="replace", empty_clears=True),
     }
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
         "to-mvr": (("cellid",), ("string",)),
         "wel": (("cellid",), ("string",)),
         "wel-reduction": (("cellid",), ("string",)),
-    }
-
-    key_sets: ClassVar[dict[str, str]] = {
-        "bound": "<=maxbound",
-        "mover_provider": "<=maxbound",
-    }
-    key_set_when: ClassVar[dict[str, str]] = {
-        "mover_provider": "mover",
     }
 
     @attrs.define
@@ -55,41 +47,48 @@ class Wel(Package):
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to specify aux variables",
     )
     auxmultname: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="name of auxiliary variable for multiplier",
     )
     boundnames: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print calculated flows to listing file",
     )
     save_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="save well flows to budget file",
     )
     auto_flow_reduce: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="cell fractional thickness for reduced pumping",
     )
     afrcsv_file: Optional[Path] = file(
@@ -99,33 +98,44 @@ class Wel(Package):
         optional=True,
         direction="out",
         keyword="auto_flow_reduce_csv",
+        option_label="directive",
     )
     flow_reduction_length: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="layout",
         longname="flow reduction length keyword",
     )
     auto_flow_reduce_auxname: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="name of auxiliary variable for the per-well AUTO_FLOW_REDUCE value",
     )
     ts: list[Ts] = child(
-        block="options", keyword="ts6", direction="in", default=attrs.Factory(list)
+        block="options",
+        keyword="ts6",
+        direction="in",
+        option_label="logical",
+        default=attrs.Factory(list),
     )
-    obs: Optional[Obs] = child(block="options", keyword="obs6", direction="in")
+    obs: Optional[Obs] = child(
+        block="options", keyword="obs6", direction="in", option_label="directive"
+    )
     mover: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
     )
     stress_period_data: Optional[dict[int, list[StressPeriodData]]] = list_(
         default=None,
         repr=False,
         block="period",
-        fill_forward=True,
+        persistence="replace",
+        empty_clears=True,
         tagged=False,
     )
 

@@ -16,7 +16,7 @@ class Mvr(Package):
     ftype: ClassVar[str] = "MVR6"
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True),
+        "period": Header("integer", index=True, persistence="replace", empty_clears=True),
     }
 
     legacy_kwargs: ClassVar[dict[str, Legacy]] = {
@@ -29,12 +29,8 @@ class Mvr(Package):
             "mname",
             "pname",
         )
-        pname: str = string(
-            pk=True, fk="gwf-nam.packages.pname", rule="mover_enabled", scope="mname"
-        )
-        mname: Optional[str] = string(
-            default=None, fk="sim-nam.models.mname", rule="exchange_models", when="modelnames"
-        )
+        pname: str = string(pk=True, scope="mname")
+        mname: Optional[str] = string(default=None, when="modelnames")
 
     @attrs.define
     class StressPeriodData(Item):
@@ -49,34 +45,33 @@ class Mvr(Package):
             "value",
         )
         pname1: str = string(fk="packages.pname", scope="mname1")
-        id1: int = integer(index=True, key="mover_provider", scope="pname1")
+        id1: int = integer(index=True)
         pname2: str = string(fk="packages.pname", scope="mname2")
-        id2: int = integer(index=True, key="mover_receiver", scope="pname2")
+        id2: int = integer(index=True)
         mvrtype: str = string()
         value: float = double()
-        mname1: Optional[str] = string(
-            default=None, fk="sim-nam.models.mname", rule="exchange_models", when="modelnames"
-        )
-        mname2: Optional[str] = string(
-            default=None, fk="sim-nam.models.mname", rule="exchange_models", when="modelnames"
-        )
+        mname1: Optional[str] = string(default=None, when="modelnames")
+        mname2: Optional[str] = string(default=None, when="modelnames")
 
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print calculated flows to listing file",
     )
     modelnames: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="layout",
         longname="precede all package names with model names",
     )
     budget_file: Optional[Path] = file(
@@ -86,6 +81,7 @@ class Mvr(Package):
         optional=True,
         direction="out",
         keyword="budget",
+        option_label="directive",
     )
     budgetcsv_file: Optional[Path] = file(
         default=None,
@@ -94,6 +90,7 @@ class Mvr(Package):
         optional=True,
         direction="out",
         keyword="budgetcsv",
+        option_label="directive",
     )
     maxmvr: Optional[int] = integer(
         default=None,
@@ -115,7 +112,8 @@ class Mvr(Package):
         default=None,
         repr=False,
         block="period",
-        fill_forward=True,
+        persistence="replace",
+        empty_clears=True,
         tagged=False,
     )
 

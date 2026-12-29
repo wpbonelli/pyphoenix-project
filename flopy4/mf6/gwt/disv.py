@@ -39,12 +39,14 @@ class Disv(DisvMethods, DimsProviderMethods, Package):
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="model length units",
     )
     nogrb: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="do not write binary grid file",
     )
     grb_file: Optional[Path] = file(
@@ -54,44 +56,53 @@ class Disv(DisvMethods, DimsProviderMethods, Package):
         optional=True,
         direction="out",
         keyword="grb6",
+        option_label="directive",
     )
     xorigin: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="x-position origin of the model grid coordinate system",
     )
     yorigin: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="y-position origin of the model grid coordinate system",
     )
     angrot: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="rotation angle",
     )
     export_array_ascii: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="export array variables to layered ascii files.",
     )
     export_array_netcdf: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="export array variables to netcdf output files.",
     )
     crs: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="CRS user input string",
     )
-    ncf: Optional[Ncf] = child(block="options", keyword="ncf6", direction="in")
+    ncf: Optional[Ncf] = child(
+        block="options", keyword="ncf6", direction="in", option_label="directive"
+    )
     nlay: Optional[int] = integer(
         default=None,
         block="dimensions",

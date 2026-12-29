@@ -16,7 +16,7 @@ class Sto(Package):
     ftype: ClassVar[str] = "STO6"
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True),
+        "period": Header("integer", index=True, persistence="per_setting"),
     }
 
     legacy_kwargs: ClassVar[dict[str, Legacy]] = {
@@ -28,31 +28,38 @@ class Sto(Package):
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="keyword to save NPF flows",
     )
     storagecoefficient: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="layout",
         longname="keyword to indicate SS is read as storage coefficient",
     )
     ss_confined_only: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to indicate specific storage only applied under confined conditions",
     )
-    tvs: Optional[Tvs] = child(block="options", keyword="tvs6", direction="in")
+    tvs: Optional[Tvs] = child(
+        block="options", keyword="tvs6", direction="in", option_label="logical"
+    )
     export_array_ascii: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="export array variables to layered ascii files.",
     )
     export_array_netcdf: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="export array variables to netcdf output files.",
     )
     iconvert: IntArrayLike = array(
@@ -82,7 +89,7 @@ class Sto(Package):
     stress_period_data: Optional[dict[int, Literal["steady-state", "transient"]]] = string(
         default=None,
         block="period",
-        fill_forward=True,
+        persistence="per_setting",
         valid=("steady-state", "transient"),
         tagged=False,
     )

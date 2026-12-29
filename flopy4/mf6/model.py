@@ -62,5 +62,27 @@ class Model(WorkspaceComponent, ABC):
             if any(exg._resolved(f.name) is self for f in exg._reference_fields())
         ]
 
+    @property
+    def flow_model(self) -> "Model | None":
+        """Return the GWF flow model paired with this model by an exchange, or ``None``.
+
+        Matches the Layer 2 ``flow_model(tm, fm)`` relation over
+        ``Simulation.exchanges``. Returns ``None`` if no unique GWF flow model
+        is connected to this model.
+        """
+        found = []
+        for exg in self.exchanges:
+            for f in exg._reference_fields():
+                other = exg._resolved(f.name)
+                if (
+                    other is not None
+                    and other is not self
+                    and not isinstance(other, str)
+                    and getattr(type(other), "dfn_name", None) == "gwf-nam"
+                ):
+                    found.append(other)
+        unique = list({id(m): m for m in found}.values())
+        return unique[0] if len(unique) == 1 else None
+
     def default_filename(self) -> str:
         return f"{self._name_or_class()}.nam"

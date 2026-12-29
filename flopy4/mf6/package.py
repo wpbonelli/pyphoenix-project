@@ -10,8 +10,7 @@ import attrs
 import numpy as np
 import pandas as pd
 import xarray as xr
-from modflow_devtools.dfns import dim_input, dim_value
-from modflow_devtools.dfns.schema import split_bound
+from modflow_devtools.spec.formats.mf6_files import dim_input, dim_value, split_bound
 from pandas.api.types import is_scalar
 
 from flopy4.mf6 import period_lists
@@ -48,7 +47,7 @@ from flopy4.mf6.period_arrays import (
     to_period_dict,
 )
 from flopy4.mf6.period_state import period_mode, period_states
-from flopy4.mf6.spec import to_field_type
+from flopy4.mf6.spec import constant_options, to_field_type
 from flopy4.mf6.write_context import WriteContext
 from flopy4.spec import is_array
 
@@ -1341,6 +1340,39 @@ class Package(Component, ABC):
         )
         return index_xy(da.assign_coords(projection=projection, **sizes))
 
+    def _option_attrs_and_encoding(
+        self,
+    ) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+        """Partition active option fields by Layer 1 ``option_label`` metadata.
+
+        Logical and mixed options become dataset ``attrs``; layout and directive
+        options (including variant class constants) go into dataset ``encoding``.
+        """
+        ds_attrs: dict[str, Any] = {}
+        layout: dict[str, Any] = {name: True for name in constant_options(type(self))}
+        directive: dict[str, Any] = {}
+        for f in attrs.fields(type(self)):  # type: ignore[arg-type]
+            if f.metadata.get("block") != "options" or f.metadata.get("child"):
+                continue
+            val = getattr(self, f.name, None)
+            if val is None or val is False:
+                continue
+            if isinstance(val, np.ndarray):
+                val = val.tolist()
+            label = f.metadata.get("option_label", "logical")
+            if label == "layout":
+                layout[f.name] = val
+            elif label == "directive":
+                directive[f.name] = val
+            else:
+                ds_attrs[f.name] = val
+        encoding: dict[str, dict[str, Any]] = {}
+        if layout:
+            encoding["layout"] = layout
+        if directive:
+            encoding["directive"] = directive
+        return ds_attrs, encoding
+
     def to_xarray(  # type: ignore[override]
         self,
         sparse: bool = False,
@@ -1349,16 +1381,18 @@ class Package(Component, ABC):
     ) -> "xr.Dataset":
         """All set griddata (or period-array) fields as xr.Dataset.
 
-        Stays lazy if dask-backed. A list package's stress period data is a
-        variable per column, dense along its rows' key (``grid=True`` for
-        the grid through a feature's cell), or with ``sparse=True`` a row
-        per entry. ``duplicates`` ("sum", "first", "last") merges rows at
-        one position, keeping the last row's boundname ("first": the first
-        row's). See ``flopy4.mf6.period_lists``.
+        Stays lazy if dask-backed. Logical options are placed in ``ds.attrs``;
+        layout and directive options are separated into ``ds.encoding``. A list
+        package's stress period data is a variable per column, dense along its
+        rows' key (``grid=True`` for the grid through a feature's cell), or with
+        ``sparse=True`` a row per entry. ``duplicates`` ("sum", "first", "last")
+        merges rows at one position, keeping the last row's boundname ("first":
+        the first row's). See ``flopy4.mf6.period_lists``.
         """
         import attrs as _attrs
 
         fields = _attrs.fields(type(self))  # type: ignore[arg-type]
+        opt_attrs, opt_encoding = self._option_attrs_and_encoding()
         for _block in ("griddata", "period"):
             data_vars = {
                 a.name: self.to_dataarray(a.name)
@@ -1380,15 +1414,37 @@ class Package(Component, ABC):
                         # elevations are the other arrays'.
                         da = da.isel(layer=0).drop_vars(("z", "z_top", "z_bot"), errors="ignore")
                         data_vars[a.name] = da
-                return xr.Dataset(data_vars)
+                ds = xr.Dataset(data_vars, attrs=opt_attrs)
+                if opt_encoding:
+                    ds.encoding.update(opt_encoding)
+                return ds
         spd = period_lists.period_list_field(type(self))
         if spd is not None and self.__dict__.get(spd.name) is not None:
-            return period_lists.to_dataset(self, sparse=sparse, duplicates=duplicates, grid=grid)
+            ds = period_lists.to_dataset(self, sparse=sparse, duplicates=duplicates, grid=grid)
+            ds.attrs.update(opt_attrs)
+            if opt_encoding:
+                ds.encoding.update(opt_encoding)
+            return ds
         return super().to_xarray()  # type: ignore[return-value]
 
     def from_xarray(self, ds: xr.Dataset) -> None:
-        """Set stress_period_data from ``to_xarray()``'s dense or sparse
-        form (see ``flopy4.mf6.period_lists``)."""
+        """Set stress_period_data and option attributes from a ``to_xarray()`` dataset.
+
+        Restores logical options from ``ds.attrs`` and layout/directive options
+        from ``ds.encoding`` when present, then populates ``stress_period_data``
+        via ``flopy4.mf6.period_lists``.
+        """
+        field_map = attrs.fields_dict(type(self))  # type: ignore[arg-type]
+        for source in (
+            ds.attrs,
+            ds.encoding.get("layout", {}),
+            ds.encoding.get("directive", {}),
+        ):
+            if not isinstance(source, Mapping):
+                continue
+            for name, val in source.items():
+                if (f := field_map.get(name)) is not None and f.metadata.get("block") == "options":
+                    setattr(self, name, val)
         spd = period_lists.period_list_field(type(self))
         if spd is None:
             raise ValueError(f"{type(self).__name__} has no stress period data")

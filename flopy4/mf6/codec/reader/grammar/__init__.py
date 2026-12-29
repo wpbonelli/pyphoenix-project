@@ -2,16 +2,18 @@ from os import PathLike
 from pathlib import Path
 
 import jinja2
-from modflow_devtools.dfns.schema import (
+from modflow_devtools.spec.formats.mf6_files import (
     Array,
     Block,
     Component,
+    ComponentBase,
     Double,
     InputField,
     Keyword,
     List,
     Record,
     Union,
+    convert_component,
 )
 
 from flopy4.mf6.codec.reader.grammar import filters
@@ -124,6 +126,8 @@ def _to_context(blocks: dict[str, Block]) -> tuple[list[dict], dict[str, object]
 
 def make_grammar(component: Component, outdir: PathLike):
     """Generate a Lark grammar file for a single component."""
+    if not isinstance(component, ComponentBase):
+        component = convert_component(component)  # type: ignore[arg-type]
     outdir = Path(outdir).expanduser().resolve().absolute()
     env = _get_env()
     template = env.get_template("component.lark.jinja")

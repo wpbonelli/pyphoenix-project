@@ -36,88 +36,105 @@ class Npf(Package):
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="keyword to save NPF flows",
     )
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="keyword to print NPF flows to listing file",
     )
     alternative_cell_averaging: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="conductance weighting option",
     )
     thickstrt: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to activate THICKSTRT option",
     )
     cvoptions: Optional[Cvoptions] = record(
         default=None,
         converter=Cvoptions.convert,
         block="options",
+        option_label="logical",
     )
     perched: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to activate PERCHED option",
     )
     rewet: Optional[Rewet] = record(
         default=None,
         converter=Rewet.convert,
         block="options",
+        option_label="logical",
     )
     xt3doptions: Optional[Xt3doptions] = record(
         default=None,
         converter=Xt3doptions.convert,
         block="options",
+        option_label="logical",
     )
     highest_cell_saturation: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to activate HIGHEST_CELL_SATURATION option",
     )
     save_specific_discharge: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="keyword to save specific discharge",
     )
     save_saturation: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="keyword to save saturation",
     )
     k22overk: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="layout",
         longname="keyword to indicate that specified K22 is a ratio",
     )
     k33overk: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="layout",
         longname="keyword to indicate that specified K33 is a ratio",
     )
-    tvk: Optional[Tvk] = child(block="options", keyword="tvk6", direction="in")
+    tvk: Optional[Tvk] = child(
+        block="options", keyword="tvk6", direction="in", option_label="logical"
+    )
     export_array_ascii: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="export array variables to layered ascii files.",
     )
     export_array_netcdf: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="export array variables to netcdf output files.",
     )
     icelltype: Optional[IntArrayLike] = array(

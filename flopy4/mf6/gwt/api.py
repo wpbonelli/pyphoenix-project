@@ -20,42 +20,35 @@ class Api(Package):
         "to-mvr": (("cellid",), ("string",)),
     }
 
-    key_sets: ClassVar[dict[str, str]] = {
-        "bound": "<=maxbound",
-        "mover_provider": "<=maxbound",
-    }
-    key_set_when: ClassVar[dict[str, str]] = {
-        "mover_provider": "mover",
-    }
-
     boundnames: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print calculated flows to listing file",
     )
     save_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="save api flows to budget file",
     )
-    obs: Optional[Obs] = child(block="options", keyword="obs6", direction="in")
-    mover: bool = keyword(
-        default=False,
-        block="options",
-        optional=True,
+    obs: Optional[Obs] = child(
+        block="options", keyword="obs6", direction="in", option_label="directive"
     )
     maxbound: Optional[int] = integer(
         default=0,

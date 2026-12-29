@@ -15,35 +15,35 @@ class Ssm(Package):
     dfn_name: ClassVar[str] = "gwt-ssm"
     ftype: ClassVar[str] = "SSM6"
 
-    key_sets: ClassVar[dict[str, str | tuple[str, ...]]] = {
-        "source": (
-            "sources.pname",
-            "fileinput.pname",
-        ),
-    }
-
     @attrs.define
     class Sources(Item):
-        pname: str = string(pk=True, fk="gwf-nam.packages.pname", rule="flow_model")
+        pname: str = string(pk=True)
         srctype: str = string()
         auxname: str = string()
 
     @attrs.define
     class Fileinput(Item):
-        pname: str = string(pk=True, fk="gwf-nam.packages.pname", rule="flow_model")
-        spc: Union[Spc, Spca] = child(keyword="spc6", direction="in", default=attrs.NOTHING)
+        pname: str = string(pk=True)
+        spc: Union[Spc, Spca] = child(
+            keyword="spc6",
+            direction="in",
+            hosts=(("flow_package", "pname"), ("mixed", "mixed")),
+            default=attrs.NOTHING,
+        )
         mixed: bool = keyword(default=False, optional=True)
 
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print calculated flows to listing file",
     )
     save_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="save calculated flows to budget file",
     )
     sources: Optional[list[Sources]] = list_(

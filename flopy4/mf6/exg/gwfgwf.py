@@ -35,8 +35,8 @@ class Gwfgwf(Exchange):
 
     @attrs.define
     class Exchangedata(Item):
-        cellidm1: tuple[int, ...] = cellid_(model="1")
-        cellidm2: tuple[int, ...] = cellid_(model="2")
+        cellidm1: tuple[int, ...] = cellid_(model="model1")
+        cellidm2: tuple[int, ...] = cellid_(model="model2")
         ihc: int = integer()
         cl1: float = double()
         cl2: float = double()
@@ -46,64 +46,79 @@ class Gwfgwf(Exchange):
             default=None, empty_is_none=True, optional=True, when="boundnames"
         )
 
-    exgmnamea: Model | str | None = reference(many=False, required=True)
-    exgmnameb: Model | str | None = reference(many=False, required=True)
+    exgmnamea: Model | str | None = reference(many=False, required=True, hosted="model1")
+    exgmnameb: Model | str | None = reference(many=False, required=True, hosted="model2")
     auxiliary: Optional[NDArray[np.str_]] = array(
         default=None,
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to specify aux variables",
     )
     boundnames: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="keyword to print input to list file",
     )
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="keyword to print gwfgwf flows to list file",
     )
     save_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="keyword to save GWFGWF flows",
     )
     cell_averaging: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="conductance weighting option",
     )
     cvoptions: Optional[Cvoptions] = record(
         default=None,
         converter=Cvoptions.convert,
         block="options",
+        option_label="logical",
     )
     newton: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to activate Newton-Raphson",
     )
     xt3d: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to activate XT3D",
     )
-    gnc: Optional[Gnc] = child(block="options", keyword="gnc6", direction="in")
-    mvr: Optional[Mvr] = child(block="options", keyword="mvr6", direction="in")
-    obs: Optional[Obs] = child(block="options", keyword="obs6", direction="in")
+    gnc: Optional[Gnc] = child(
+        block="options", keyword="gnc6", direction="in", option_label="logical"
+    )
+    mvr: Optional[Mvr] = child(
+        block="options", keyword="mvr6", direction="in", option_label="logical"
+    )
+    obs: Optional[Obs] = child(
+        block="options", keyword="obs6", direction="in", option_label="directive"
+    )
     nexg: Optional[int] = integer(
         default=None,
         block="dimensions",

@@ -8,7 +8,7 @@ from typing import Any, cast, get_args, get_origin
 import attrs
 import numpy as np
 import numpy.typing as npt
-from modflow_devtools.dfns import dim_value
+from modflow_devtools.spec.formats.mf6_files import dim_value
 
 from flopy4.dimensions import DimensionProvider
 from flopy4.mf6._types import TimeArraySeriesRef
@@ -1187,9 +1187,14 @@ class _Load(ComponentLoad):
         )
 
     def check_computed(self, name: str, row: list) -> None:
-        """Check the row of a computed field (see `computed_fields`). Its
-        value is derived, not read, but MF6 stops on a bad one, so don't load
-        what it wouldn't run."""
+        """Check the row of a computed field or constant option.
+
+        Computed dimensions (``maxbound``) are derived rather than stored, but
+        still validated as integers on load. Variant-flag constant options
+        (``readasarrays``, ``readarraygrid``) are bare keywords and need no value.
+        """
+        if name == "options":
+            return
         try:
             from_text(row[1], int)
         except (IndexError, ValueError):

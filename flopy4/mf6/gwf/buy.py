@@ -26,12 +26,14 @@ class Buy(Package):
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="hh formulation on right-hand side",
     )
     denseref: Optional[float] = double(
         default=1000.0,
         block="options",
         optional=True,
+        option_label="logical",
         longname="reference density",
     )
     density_file: Optional[Path] = file(
@@ -41,6 +43,7 @@ class Buy(Package):
         optional=True,
         direction="out",
         keyword="density",
+        option_label="directive",
     )
     nrhospecies: Optional[int] = integer(
         default=None,

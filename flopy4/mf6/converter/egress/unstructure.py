@@ -6,7 +6,7 @@ from typing import Any
 import attrs
 import numpy as np
 import xarray as xr
-from modflow_devtools.dfns import dim_value
+from modflow_devtools.spec.formats.mf6_files import dim_value
 
 from flopy4.mf6._types import TimeArraySeriesRef
 from flopy4.mf6.block import block_list_type
@@ -25,6 +25,7 @@ from flopy4.mf6.spec import (
     FileDirection,
     binding_fields,
     block_keys,
+    constant_options,
     field_key,
     file_blocks,
     is_tagged,
@@ -341,10 +342,20 @@ class _Unstructure:
 
     def value_of(self, name: str, key: str, a: "attrs.Attribute | None") -> Any:
         """The field's value as the writer takes it, or None to leave it
-        out. With no attribute, it's a binding block's rows or a computed
-        field: MAXBOUND, which MF6 needs to be at least 1, even with no rows."""
+        out. With no attribute, it's a binding block's rows, a variant-flag
+        constant option (``readasarrays``, ``readarraygrid``), or a computed
+        field (``maxbound``, which MF6 needs to be at least 1)."""
         if a is None:
-            return self.bindings(name) if key == name else max(getattr(self.value, key), 1)
+            if key == name:
+                return self.bindings(name)
+            if name == "options" and key in constant_options(self.cls):
+                return True
+            return max(getattr(self.value, key), 1)
+        if name == "options" and key == "modelnames" and self.cls.dfn_name == "gwf-mvr":
+            from flopy4.mf6.exchange import Exchange
+
+            if isinstance(self.value._parent, Exchange):
+                return True
         value = getattr(self.value, _init_key(a), None)
         return None if value is None else self.field(key, a, value)
 

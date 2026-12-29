@@ -13,5 +13,5 @@ class Gwfgwt(Exchange):
     dfn_name: ClassVar[str] = "exg-gwfgwt"
     ftype: ClassVar[str] = "GWF6-GWT6"
 
-    exgmnamea: Model | str | None = reference(many=False, required=True)
-    exgmnameb: Model | str | None = reference(many=False, required=True)
+    exgmnamea: Model | str | None = reference(many=False, required=True, hosted="model1")
+    exgmnameb: Model | str | None = reference(many=False, required=True, hosted="model2")

@@ -43,11 +43,13 @@ class Obs(Package):
         default=None,
         block="options",
         optional=True,
+        option_label="directive",
     )
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     continuous: Optional[list[ContinuousBlock]] = list_(

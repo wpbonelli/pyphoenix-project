@@ -20,22 +20,20 @@ class Rcha(Package):
     multi_package: ClassVar[bool] = True
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True),
+        "period": Header("integer", index=True, persistence="per_array"),
     }
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
         "rch": (("cellid",),),
     }
 
-    readasarrays: bool = keyword(
-        default=True,
-        block="options",
-        longname="use array-based input",
-    )
+    readasarrays: ClassVar[bool] = True
+
     fixed_cell: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="if cell is dry do not apply recharge to underlying cell",
     )
     auxiliary: Optional[NDArray[np.str_]] = array(
@@ -43,40 +41,52 @@ class Rcha(Package):
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to specify aux variables",
     )
     auxmultname: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="name of auxiliary variable for multiplier",
     )
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print recharge rates to listing file",
     )
     save_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="save RCHA flows to budget file",
     )
     tas: list[Tas] = child(
-        block="options", keyword="tas6", direction="in", default=attrs.Factory(list)
+        block="options",
+        keyword="tas6",
+        direction="in",
+        option_label="logical",
+        default=attrs.Factory(list),
     )
-    obs: Optional[Obs] = child(block="options", keyword="obs6", direction="in")
+    obs: Optional[Obs] = child(
+        block="options", keyword="obs6", direction="in", option_label="directive"
+    )
     export_array_netcdf: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="export array variables to netcdf output files.",
     )
     irch: Optional[dict[int, IntArrayLike]] = array(
@@ -86,7 +96,7 @@ class Rcha(Package):
         layered=False,
         index=True,
         netcdf=True,
-        fill_forward=True,
+        persistence="per_array",
         longname="layer number for recharge",
     )
     recharge: Optional[dict[int, FloatArrayLike | TimeArraySeriesRef]] = array(
@@ -95,7 +105,7 @@ class Rcha(Package):
         shape=("ncpl",),
         layered=False,
         netcdf=True,
-        fill_forward=True,
+        persistence="per_array",
         longname="recharge rate",
         time_series=True,
     )
@@ -105,7 +115,7 @@ class Rcha(Package):
         shape=("ncpl",),
         layered=False,
         netcdf=True,
-        fill_forward=True,
+        persistence="per_array",
         fk="options.auxiliary",
         longname="recharge auxiliary variable iaux",
         time_series=True,

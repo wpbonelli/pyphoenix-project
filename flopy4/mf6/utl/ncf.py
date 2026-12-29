@@ -18,59 +18,69 @@ class Ncf(NcfMethods, Package):
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="CRS well-known text (WKT1) string",
     )
     crs_wkt: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="CRS well-known text (WKT2) string",
     )
     deflate: Optional[int] = integer(
         default=None,
         block="options",
         optional=True,
+        option_label="directive",
         longname="variable compression deflate level",
     )
     shuffle: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
     )
     chunk_time: Optional[int] = integer(
         default=None,
         block="options",
         optional=True,
+        option_label="directive",
         longname="chunking parameter for the time dimension",
     )
     chunk_face: Optional[int] = integer(
         default=None,
         block="options",
         optional=True,
+        option_label="directive",
         longname="chunking parameter for the mesh face dimension",
     )
     chunk_z: Optional[int] = integer(
         default=None,
         block="options",
         optional=True,
+        option_label="directive",
         longname="chunking parameter for the layer dimension",
     )
     chunk_y: Optional[int] = integer(
         default=None,
         block="options",
         optional=True,
+        option_label="directive",
         longname="chunking parameter for structured y",
     )
     chunk_x: Optional[int] = integer(
         default=None,
         block="options",
         optional=True,
+        option_label="directive",
         longname="chunking parameter for structured x",
     )
     modflow6_attr_off: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
     )
     ncpl: Optional[int] = integer(
         default=None,

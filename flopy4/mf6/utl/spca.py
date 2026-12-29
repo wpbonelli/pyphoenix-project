@@ -5,7 +5,7 @@ import attrs
 
 from flopy4.mf6._types import FloatArrayLike, TimeArraySeriesRef
 from flopy4.mf6.package import Package
-from flopy4.mf6.spec import Header, array, child, keyword
+from flopy4.mf6.spec import Header, array, child, hosted, keyword
 from flopy4.mf6.utl.tas import Tas
 
 
@@ -17,29 +17,33 @@ class Spca(Package):
     multi_package: ClassVar[bool] = True
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True),
+        "period": Header("integer", index=True, persistence="per_array"),
     }
 
-    readasarrays: bool = keyword(
-        default=True,
-        block="options",
-        longname="use array-based input",
-    )
+    readasarrays: ClassVar[bool] = True
+
+    flow_package: Optional[str] = hosted()
+    mixed: bool = hosted(default=False)
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     tas: list[Tas] = child(
-        block="options", keyword="tas6", direction="in", default=attrs.Factory(list)
+        block="options",
+        keyword="tas6",
+        direction="in",
+        option_label="logical",
+        default=attrs.Factory(list),
     )
     concentration: Optional[dict[int, FloatArrayLike | TimeArraySeriesRef]] = array(
         default=None,
         block="period",
         shape=("ncpl",),
         layered=False,
-        fill_forward=True,
+        persistence="per_array",
         longname="concentration",
         time_series=True,
     )
@@ -48,7 +52,7 @@ class Spca(Package):
         block="period",
         shape=("ncpl",),
         layered=False,
-        fill_forward=True,
+        persistence="per_array",
         longname="temperature",
         time_series=True,
     )

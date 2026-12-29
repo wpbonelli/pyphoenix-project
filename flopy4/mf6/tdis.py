@@ -28,15 +28,19 @@ class Tdis(TdisMethods, DimsProviderMethods, Package):
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="time unit",
     )
     start_date_time: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="starting date and time",
     )
-    ats: Optional[Ats] = child(block="options", keyword="ats6", direction="in")
+    ats: Optional[Ats] = child(
+        block="options", keyword="ats6", direction="in", option_label="logical"
+    )
     nper: Optional[int] = integer(
         default=None,
         block="dimensions",

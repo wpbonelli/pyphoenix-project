@@ -22,43 +22,52 @@ class Dfw(Package):
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="use central in space weighting",
     )
     length_conversion: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
+        option_label="layout",
         longname="length conversion factor",
     )
     time_conversion: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
+        option_label="layout",
         longname="time conversion factor",
     )
     save_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="keyword to save DFW flows",
     )
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="keyword to print DFW flows to listing file",
     )
     save_velocity: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="keyword to save velocity",
     )
-    obs: Optional[Obs] = child(block="options", keyword="obs6", direction="in")
+    obs: Optional[Obs] = child(
+        block="options", keyword="obs6", direction="in", option_label="directive"
+    )
     export_array_ascii: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="export array variables to layered ascii files.",
     )
     manningsn: Optional[FloatArrayLike] = array(

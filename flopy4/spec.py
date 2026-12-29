@@ -75,7 +75,12 @@ def _check_reference(instance, attribute, value) -> None:
         raise TypeError(f"{attribute.name} takes a component or a name, not {type(value).__name__}")
 
 
-def reference(many: bool = True, required: bool = False, alias: str | None = None):
+def reference(
+    many: bool = True,
+    required: bool = False,
+    alias: str | None = None,
+    hosted: str | None = None,
+):
     """Models this component refers to but doesn't own (e.g. the models a
     solution solves), given as objects or names: a list of them, or with
     `many=False` one (or None). The simulation owns its models; a
@@ -85,21 +90,25 @@ def reference(many: bool = True, required: bool = False, alias: str | None = Non
     parent joins its references' simulation (see
     `Component.__attrs_post_init__`).
 
-    Generated from the DFNs: a column of the component's row in its
-    parent's name file keyed to the parent's models (``fk``) is a
-    reference, in row order. When written, a reference must be one of the
-    simulation's models, and the component's `_reference_problem` must
+    Generated from the layered spec's ``hosts`` bindings: a column of the
+    component's row in its parent's name file keyed to the parent's models
+    is a reference, in row order. When written, a reference must be one of
+    the simulation's models, and the component's `_reference_problem` must
     find no problem with it. A single one must also be given if
-    `required`. `alias` is its name in the constructor, if not its own."""
+    `required`. `alias` is its name in the constructor, if not its own.
+    `hosted` records the Layer 1 logical arrow name (e.g. ``"model1"``)."""
     shape: dict = (
         {"factory": list, "converter": _to_reference_list}
         if many
         else {"default": None, "validator": _check_reference}
     )
+    meta: dict = {"reference": True, "many": many, "required": required}
+    if hosted is not None:
+        meta["hosted"] = hosted
     return attrs.field(
         **shape,
         alias=alias,
-        metadata={"reference": True, "many": many, "required": required},
+        metadata=meta,
         repr=lambda v: repr(reference_names(v)),
         eq=reference_names,
     )

@@ -87,9 +87,10 @@ def cli_main() -> None:
     args = parser.parse_args()
 
     from modflow_devtools.dfns import LocalDfnRegistry
+    from modflow_devtools.spec.formats.mf6_files import convert_dfns
 
     registry = LocalDfnRegistry(path=Path(args.dfndir))
-    dfns = registry.spec(schema_version="2.0.0.dev3").components
+    dfns = convert_dfns(registry.spec(schema_version="2.0.0.dev3")).components
 
     try:
         make(

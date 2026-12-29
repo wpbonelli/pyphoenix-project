@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeAlias
 
-from modflow_devtools.dfns.schema import (
+from modflow_devtools.spec.formats.mf6_files import (
     Array,
     CellID,
     CellModel,
@@ -34,13 +34,13 @@ from modflow_devtools.dfns.schema import (
     String,
     split_bound,
 )
-from modflow_devtools.dfns.schema import (
+from modflow_devtools.spec.formats.mf6_files import (
     Keyword as KeywordField,
 )
-from modflow_devtools.dfns.schema import (
+from modflow_devtools.spec.formats.mf6_files import (
     List as ListField,
 )
-from modflow_devtools.dfns.schema import (
+from modflow_devtools.spec.formats.mf6_files import (
     Union as UnionField,
 )
 
@@ -131,27 +131,33 @@ def output_path(dfn_name: str, root: Path) -> Path:
 
 def headers(component: Component) -> dict[str, str]:
     """The component's repeating blocks' headers, by block name, each as
-    the ``Header`` codegen writes for it: its field's type, and for an
-    integer whether the DFN marks it an index (a period's IPER)."""
+    the ``Header`` codegen writes for it: its field's type, index flag,
+    period persistence, and empty-block clear semantics."""
     out = {}
     for name, block in (component.blocks or {}).items():
         if block.header is None:
             continue
         field = block.header.field
         index = field.type == "integer" and bool(getattr(field, "index", False))
-        out[name] = f'Header("{field.type}"{", index=True" if index else ""})'
+        parts = [f'"{field.type}"']
+        if index:
+            parts.append("index=True")
+        if block.header.persistence != "none":
+            parts.append(f'persistence="{block.header.persistence}"')
+        if block.header.empty_clears:
+            parts.append("empty_clears=True")
+        out[name] = f"Header({', '.join(parts)})"
     return out
 
 
 def fill_forward_blocks(component: Component) -> frozenset[str]:
-    """Names of the component's repeating blocks whose header fills forward
-    (a missing occurrence reuses the prior one's values) -- ``period``, per
-    the DFN's own ``BlockHeader.fill_forward``, not assumed by name.
+    """Names of the component's repeating blocks whose header carries forward
+    (``persistence != "none"`` in Layer 3a ``BlockHeader``).
     """
     return frozenset(
         name
         for name, block in (component.blocks or {}).items()
-        if block.header is not None and block.header.fill_forward
+        if block.header is not None and block.header.persistence != "none"
     )
 
 
@@ -599,7 +605,7 @@ def field_function(f: FieldV3) -> str:
     raise TypeError(f"{f.name!r}: no field function for {type(f).__name__}")
 
 
-def field_metadata(f: FieldV3, block_name: str) -> dict:
+def field_metadata(f: FieldV3, block_name: str, option_label: str | None = None) -> dict:
     """Build the field function's kwargs for a field (see field_function).
 
     These calls carry passive metadata (shape, block, etc.) read by the
@@ -632,6 +638,8 @@ def field_metadata(f: FieldV3, block_name: str) -> dict:
         if len(keywords) != 1:
             raise ValueError(f"file record {f.name!r}: expected one keyword, got {keywords}")
         kw["keyword"] = keywords[0].lower()
+    if option_label is not None:
+        kw["option_label"] = option_label
     if longname := getattr(f, "longname", None):
         # DFN longname text escapes underscores for LaTeX rendering (e.g.
         # AUTO\_FLOW\_REDUCE); harmless in the .dfn but `\_` isn't a valid
@@ -686,7 +694,12 @@ def _wrap_kwarg_line(k: str, v, indent: int = 8) -> str:
     return f"{pad}{k}=(\n{body}\n{pad}),"
 
 
-def field_call(f: FieldV3, block_name: str, linked_dim: bool = False) -> str:
+def field_call(
+    f: FieldV3,
+    block_name: str,
+    linked_dim: bool = False,
+    option_label: str | None = None,
+) -> str:
     """Return the field function call string for a field (see field_function).
 
     Emits a multi-line call to comply with the 100-char line-length limit.
@@ -699,7 +712,7 @@ def field_call(f: FieldV3, block_name: str, linked_dim: bool = False) -> str:
     """
     if is_file_list(f):
         # Same metadata as a single file record (keyword, direction).
-        item_kw = field_metadata(f.item, block_name)
+        item_kw = field_metadata(f.item, block_name, option_label=option_label)
         kw = {"block": item_kw.pop("block")}
         if f.optional:
             kw["optional"] = True
@@ -709,7 +722,7 @@ def field_call(f: FieldV3, block_name: str, linked_dim: bool = False) -> str:
         lines += [_wrap_kwarg_line(k, v) for k, v in kw.items()]
         lines.append("    )")
         return "\n".join(lines)
-    kw = field_metadata(f, block_name)
+    kw = field_metadata(f, block_name, option_label=option_label)
     # A plain (non-computed) required maxbound defaults to 0, like the
     # computed one. An optional one (READARRAYGRID packages: CHDG, WELG, ...)
     # keeps the DFN default (None) so it's omitted unless set -- MF6 then
@@ -807,6 +820,7 @@ SPEC_FUNCTIONS = (
     "record",
     "file",
     "child",
+    "hosted",
     "per_header",
 )
 
@@ -971,17 +985,15 @@ def value_column(
 
 
 def string_key(field: FieldV3) -> dict:
-    """A string column's key metadata: ``pk``, ``fk`` (the target's path)
-    and the ``scope`` column that qualifies either (MVR's ``pname``, by
-    ``mname``), or the fk's ``rule``. A pk and fk on one column share a
-    scope."""
+    """A string column's local key metadata: ``pk``, ``fk`` (local target path),
+    and the ``scope`` column that qualifies either."""
     pk, fk = getattr(field, "pk", None), getattr(field, "fk", None)
     meta: dict = {}
     if pk is not None:
         meta["pk"] = True
     if fk is not None:
         meta["fk"] = fk.path
-        if fk.rule:
+        if getattr(fk, "rule", None):
             meta["rule"] = fk.rule
     if scope := (pk and pk.scope) or (fk and fk.scope):
         meta["scope"] = scope
@@ -1151,6 +1163,7 @@ def child_column(
     direction: str,
     keyword: str | None = None,
     *,
+    hosts: dict[str, str] | None = None,
     optional: bool = False,
 ) -> ItemColumn:
     """A file column naming components holds the component itself (LAK's
@@ -1159,6 +1172,9 @@ def child_column(
     args = f'direction="{direction}"'
     if keyword:
         args = f"keyword={_dq(keyword)}, {args}"
+    if hosts:
+        pairs = tuple((k, safe_name(v)) for k, v in hosts.items())
+        args += f", hosts={tuple_repr(pairs)}"
     if optional:
         return ItemColumn(
             name=name,

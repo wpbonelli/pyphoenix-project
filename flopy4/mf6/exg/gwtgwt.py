@@ -28,8 +28,8 @@ class Gwtgwt(Exchange):
 
     @attrs.define
     class Exchangedata(Item):
-        cellidm1: tuple[int, ...] = cellid_(model="1")
-        cellidm2: tuple[int, ...] = cellid_(model="2")
+        cellidm1: tuple[int, ...] = cellid_(model="model1")
+        cellidm2: tuple[int, ...] = cellid_(model="model2")
         ihc: int = integer()
         cl1: float = double()
         cl2: float = double()
@@ -39,16 +39,18 @@ class Gwtgwt(Exchange):
             default=None, empty_is_none=True, optional=True, when="boundnames"
         )
 
-    exgmnamea: Model | str | None = reference(many=False, required=True)
-    exgmnameb: Model | str | None = reference(many=False, required=True)
+    exgmnamea: Model | str | None = reference(many=False, required=True, hosted="model1")
+    exgmnameb: Model | str | None = reference(many=False, required=True, hosted="model2")
     gwfmodelname1: str = string(
         default=None,
         block="options",
+        option_label="logical",
         longname="keyword to specify name of first corresponding GWF Model",
     )
     gwfmodelname2: str = string(
         default=None,
         block="options",
+        option_label="logical",
         longname="keyword to specify name of second corresponding GWF Model",
     )
     auxiliary: Optional[NDArray[np.str_]] = array(
@@ -56,51 +58,63 @@ class Gwtgwt(Exchange):
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to specify aux variables",
     )
     boundnames: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="keyword to print input to list file",
     )
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="keyword to print gwfgwf flows to list file",
     )
     save_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="keyword to save GWFGWF flows",
     )
     adv_scheme: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="advective scheme",
     )
     dsp_xt3d_off: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="deactivate xt3d",
     )
     dsp_xt3d_rhs: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="xt3d on right-hand side",
     )
-    mvt: Optional[Mvt] = child(block="options", keyword="mvt6", direction="in")
-    obs: Optional[Obs] = child(block="options", keyword="obs6", direction="in")
+    mvt: Optional[Mvt] = child(
+        block="options", keyword="mvt6", direction="in", option_label="logical"
+    )
+    obs: Optional[Obs] = child(
+        block="options", keyword="obs6", direction="in", option_label="directive"
+    )
     nexg: Optional[int] = integer(
         default=None,
         block="dimensions",

@@ -29,6 +29,7 @@ class Cxs(Package):
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     nsections: Optional[int] = integer(

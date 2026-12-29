@@ -35,6 +35,7 @@ class Ist(Package):
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="save calculated flows to budget file",
     )
     budget_file: Optional[Path] = file(
@@ -44,6 +45,7 @@ class Ist(Package):
         optional=True,
         direction="out",
         keyword="budget",
+        option_label="directive",
     )
     budgetcsv_file: Optional[Path] = file(
         default=None,
@@ -52,23 +54,27 @@ class Ist(Package):
         optional=True,
         direction="out",
         keyword="budgetcsv",
+        option_label="directive",
     )
     sorption: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="activate sorption",
     )
     first_order_decay: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="activate first-order decay",
     )
     zero_order_decay: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="activate zero-order decay",
     )
     cim_file: Optional[Path] = file(
@@ -78,11 +84,13 @@ class Ist(Package):
         optional=True,
         direction="out",
         keyword="cim",
+        option_label="directive",
     )
     cimprint: Optional[Cimprint] = record(
         default=None,
         converter=Cimprint.convert,
         block="options",
+        option_label="directive",
     )
     sorbate_file: Optional[Path] = file(
         default=None,
@@ -91,17 +99,20 @@ class Ist(Package):
         optional=True,
         direction="out",
         keyword="sorbate",
+        option_label="directive",
     )
     export_array_ascii: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="export array variables to layered ascii files.",
     )
     export_array_netcdf: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="export array variables to netcdf output files.",
     )
     porosity: FloatArrayLike = array(

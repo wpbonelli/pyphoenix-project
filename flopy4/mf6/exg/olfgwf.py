@@ -20,32 +20,37 @@ class Olfgwf(Exchange):
 
     @attrs.define
     class Exchangedata(Item):
-        cellidm1: tuple[int, ...] = cellid_(model="1")
-        cellidm2: tuple[int, ...] = cellid_(model="2")
+        cellidm1: tuple[int, ...] = cellid_(model="model1")
+        cellidm2: tuple[int, ...] = cellid_(model="model2")
         bedleak: float = double()
         cfact: float = double()
 
-    exgmnamea: Model | str | None = reference(many=False, required=True)
-    exgmnameb: Model | str | None = reference(many=False, required=True)
+    exgmnamea: Model | str | None = reference(many=False, required=True, hosted="model1")
+    exgmnameb: Model | str | None = reference(many=False, required=True, hosted="model2")
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="keyword to print input to list file",
     )
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="keyword to print olfgwf flows to list file",
     )
     fixed_conductance: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to indicate conductance is fixed",
     )
-    obs: Optional[Obs] = child(block="options", keyword="obs6", direction="in")
+    obs: Optional[Obs] = child(
+        block="options", keyword="obs6", direction="in", option_label="directive"
+    )
     nexg: Optional[int] = integer(
         default=None,
         block="dimensions",

@@ -20,16 +20,12 @@ class Cdb(Package):
     multi_package: ClassVar[bool] = True
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True),
+        "period": Header("integer", index=True, persistence="replace", empty_clears=True),
     }
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
         "cdb": (("cellid",), ("string",)),
         "to-mvr": (("cellid",), ("string",)),
-    }
-
-    key_sets: ClassVar[dict[str, str]] = {
-        "bound": "<=maxbound",
     }
 
     @attrs.define
@@ -49,37 +45,45 @@ class Cdb(Package):
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to specify aux variables",
     )
     boundnames: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print calculated flows to listing file",
     )
     save_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="save flows to budget file",
     )
-    obs: Optional[Obs] = child(block="options", keyword="obs6", direction="in")
+    obs: Optional[Obs] = child(
+        block="options", keyword="obs6", direction="in", option_label="directive"
+    )
     stress_period_data: Optional[dict[int, list[StressPeriodData]]] = list_(
         default=None,
         repr=False,
         block="period",
-        fill_forward=True,
+        persistence="replace",
+        empty_clears=True,
         tagged=False,
     )
 

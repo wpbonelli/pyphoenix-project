@@ -66,30 +66,35 @@ class Gwt(ModelMethods, Model):
         default=None,
         block="options",
         optional=True,
+        option_label="directive",
         longname="name of listing file",
     )
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print calculated flows to listing file",
     )
     save_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="save flows for all packages to budget file",
     )
     dependent_variable_scaling: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="flag to scale X and RHS",
     )
     netcdf_mesh2d_file: Optional[Path] = file(
@@ -99,6 +104,7 @@ class Gwt(ModelMethods, Model):
         optional=True,
         direction="out",
         keyword="netcdf_mesh2d",
+        option_label="directive",
     )
     netcdf_structured_file: Optional[Path] = file(
         default=None,
@@ -107,6 +113,7 @@ class Gwt(ModelMethods, Model):
         optional=True,
         direction="out",
         keyword="netcdf_structured",
+        option_label="directive",
     )
     netcdf_input_file: Optional[Path] = file(
         default=None,
@@ -115,6 +122,7 @@ class Gwt(ModelMethods, Model):
         optional=True,
         direction="in",
         keyword="netcdf",
+        option_label="layout",
     )
     dis: Optional[Union[Dis, Disu, Disv]] = child(
         block="packages", row=("ftype", "filename", "name")

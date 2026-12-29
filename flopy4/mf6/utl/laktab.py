@@ -5,7 +5,7 @@ import attrs
 
 from flopy4.mf6.item import Item
 from flopy4.mf6.package import Package
-from flopy4.mf6.spec import double, integer, list_
+from flopy4.mf6.spec import double, hosted, integer, list_
 
 
 @attrs.define(kw_only=True, slots=False)
@@ -22,6 +22,7 @@ class Laktab(Package):
         sarea: float = double()
         barea: Optional[float] = double(default=None, optional=True)
 
+    feature: Optional[int] = hosted()
     nrow: Optional[int] = integer(
         default=None,
         block="dimensions",

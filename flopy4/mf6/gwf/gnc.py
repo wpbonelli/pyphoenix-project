@@ -15,10 +15,10 @@ class Gnc(Package):
 
     @attrs.define
     class Gncdata(Item):
-        cellidn: tuple[int, ...] = cellid_(model="1")
-        cellidm: tuple[int, ...] = cellid_(model="2")
+        cellidn: tuple[int, ...] = cellid_(model="model1")
+        cellidm: tuple[int, ...] = cellid_(model="model2")
         cellidsj: tuple[Optional[tuple[int, ...]], ...] = array(
-            dtype="cellid", model="1", allow_zero=True, shape=("numalphaj",)
+            dtype="cellid", model="model1", allow_zero=True, shape=("numalphaj",)
         )
         alphasj: tuple[float, ...] = array(shape=("numalphaj",))
 
@@ -26,18 +26,21 @@ class Gnc(Package):
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print simulated flows to listing file",
     )
     explicit: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="use explicit GNC formulation",
     )
     numgnc: Optional[int] = integer(

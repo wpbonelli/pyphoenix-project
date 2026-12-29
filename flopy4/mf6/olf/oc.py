@@ -17,7 +17,7 @@ class Oc(Package):
     ftype: ClassVar[str] = "OC6"
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True),
+        "period": Header("integer", index=True, persistence="replace", empty_clears=True),
     }
 
     legacy_kwargs: ClassVar[dict[str, Legacy]] = {
@@ -70,6 +70,7 @@ class Oc(Package):
         optional=True,
         direction="out",
         keyword="budget",
+        option_label="directive",
     )
     budgetcsv_file: Optional[Path] = file(
         default=None,
@@ -78,6 +79,7 @@ class Oc(Package):
         optional=True,
         direction="out",
         keyword="budgetcsv",
+        option_label="directive",
     )
     qoutflow_file: Optional[Path] = file(
         default=None,
@@ -86,6 +88,7 @@ class Oc(Package):
         optional=True,
         direction="out",
         keyword="qoutflow",
+        option_label="directive",
     )
     stage_file: Optional[Path] = file(
         default=None,
@@ -94,17 +97,20 @@ class Oc(Package):
         optional=True,
         direction="out",
         keyword="stage",
+        option_label="directive",
     )
     qoutflowprint: Optional[Qoutflowprint] = record(
         default=None,
         converter=Qoutflowprint.convert,
         block="options",
+        option_label="directive",
     )
     stress_period_data: Optional[dict[int, list[_StressPeriodDataItem]]] = list_(
         default=None,
         repr=False,
         block="period",
-        fill_forward=True,
+        persistence="replace",
+        empty_clears=True,
     )
 
 

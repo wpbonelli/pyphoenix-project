@@ -14,7 +14,7 @@ class Sto(Package):
     ftype: ClassVar[str] = "STO6"
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True),
+        "period": Header("integer", index=True, persistence="per_setting"),
     }
 
     legacy_kwargs: ClassVar[dict[str, Legacy]] = {
@@ -26,18 +26,20 @@ class Sto(Package):
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="keyword to save NPF flows",
     )
     export_array_ascii: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="export array variables to layered ascii files.",
     )
     stress_period_data: Optional[dict[int, Literal["steady-state", "transient"]]] = string(
         default=None,
         block="period",
-        fill_forward=True,
+        persistence="per_setting",
         valid=("steady-state", "transient"),
         tagged=False,
     )

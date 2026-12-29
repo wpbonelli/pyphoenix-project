@@ -19,58 +19,59 @@ class Chdg(Package):
     multi_package: ClassVar[bool] = True
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True),
+        "period": Header("integer", index=True, persistence="per_array", empty_clears=True),
     }
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
         "chd": (("cellid",),),
     }
 
-    key_sets: ClassVar[dict[str, str]] = {
-        "bound": "<=maxbound",
-    }
+    readarraygrid: ClassVar[bool] = True
 
-    readarraygrid: bool = keyword(
-        default=True,
-        block="options",
-        longname="use array-based grid input",
-    )
     auxiliary: Optional[NDArray[np.str_]] = array(
         default=None,
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to specify aux variables",
     )
     auxmultname: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="name of auxiliary variable for multiplier",
     )
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print CHD flows to listing file",
     )
     save_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="save CHD flows to budget file",
     )
-    obs: Optional[Obs] = child(block="options", keyword="obs6", direction="in")
+    obs: Optional[Obs] = child(
+        block="options", keyword="obs6", direction="in", option_label="directive"
+    )
     export_array_netcdf: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="export array variables to netcdf output files.",
     )
     maxbound: Optional[int] = integer(
@@ -85,7 +86,8 @@ class Chdg(Package):
         shape=("nodes",),
         layered=True,
         netcdf=True,
-        fill_forward=True,
+        persistence="per_array",
+        empty_clears=True,
         longname="head value assigned to constant head",
     )
     aux: Optional[dict[int, dict[str, FloatArrayLike]]] = array(
@@ -94,7 +96,8 @@ class Chdg(Package):
         shape=("nodes",),
         layered=True,
         netcdf=True,
-        fill_forward=True,
+        persistence="per_array",
+        empty_clears=True,
         fk="options.auxiliary",
         longname="constant head auxiliary variable iaux",
     )

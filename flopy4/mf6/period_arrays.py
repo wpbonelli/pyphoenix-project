@@ -40,7 +40,6 @@ from collections.abc import Mapping
 from itertools import accumulate, pairwise, product
 from typing import Any, Optional
 
-import attrs
 import numpy as np
 
 from flopy4.mf6._types import TimeArraySeriesRef, _is_dask
@@ -48,8 +47,13 @@ from flopy4.mf6.constants import FILL_DNODATA, FILL_INT64
 
 
 def is_grid_package(cls: type) -> bool:
-    """Return whether ``cls`` is a grid-array stress package (has ``readarraygrid``)."""
-    return "readarraygrid" in attrs.fields_dict(cls)
+    """Return whether ``cls`` is a grid-array stress package (``READARRAYGRID``)."""
+    return bool(getattr(cls, "readarraygrid", False))
+
+
+def is_layer_array_package(cls: type) -> bool:
+    """Return whether ``cls`` is a layer-array stress package (``READASARRAYS``)."""
+    return bool(getattr(cls, "readasarrays", False))
 
 
 def _is_int(arr: Any) -> bool:

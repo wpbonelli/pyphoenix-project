@@ -18,24 +18,28 @@ class Mst(Package):
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="save calculated flows to budget file",
     )
     first_order_decay: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="activate first-order decay",
     )
     zero_order_decay: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="activate zero-order decay",
     )
     sorption: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="activate sorption",
     )
     sorbate_file: Optional[Path] = file(
@@ -45,17 +49,20 @@ class Mst(Package):
         optional=True,
         direction="out",
         keyword="sorbate",
+        option_label="directive",
     )
     export_array_ascii: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="export array variables to layered ascii files.",
     )
     export_array_netcdf: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="export array variables to netcdf output files.",
     )
     porosity: FloatArrayLike = array(

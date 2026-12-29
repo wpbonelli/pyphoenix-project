@@ -36,7 +36,7 @@ class Sfr(Package):
     multi_package: ClassVar[bool] = True
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True),
+        "period": Header("integer", index=True, persistence="per_setting"),
     }
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
@@ -59,16 +59,6 @@ class Sfr(Package):
         "wet-width": (("index",), ("string",)),
     }
 
-    key_sets: ClassVar[dict[str, str]] = {
-        "bound": "packagedata.ifno",
-        "mover_provider": "packagedata.ifno",
-        "mover_receiver": "packagedata.ifno",
-    }
-    key_set_when: ClassVar[dict[str, str]] = {
-        "mover_provider": "mover",
-        "mover_receiver": "mover",
-    }
-
     legacy_kwargs: ClassVar[dict[str, Legacy]] = {
         "perioddata": Legacy("stress_period_data"),
     }
@@ -78,7 +68,7 @@ class Sfr(Package):
         ifno: int = integer(index=True, pk=True)
         cellid: Optional[tuple[int, ...]] = cellid_(allow_zero=True)
         rlen: float = double()
-        rwid: float = double()
+        rwid: Union[float, TimeSeriesRef] = double(time_series=True)
         rgrd: float = double()
         rtp: float = double()
         rbth: float = double()
@@ -97,7 +87,9 @@ class Sfr(Package):
     @attrs.define
     class Crosssections(Item):
         ifno: int = integer(index=True, fk="packagedata.ifno")
-        sfrtab: Sfrtab = child(keyword="tab6", direction="in", default=attrs.NOTHING)
+        sfrtab: Sfrtab = child(
+            keyword="tab6", direction="in", hosts=(("feature", "ifno"),), default=attrs.NOTHING
+        )
 
     @attrs.define
     class Connectiondata(Item):
@@ -138,6 +130,11 @@ class Sfr(Package):
         manning: Union[float, TimeSeriesRef] = double(time_series=True)
 
     @attrs.define
+    class Width(Item):
+        _keyword: ClassVar[str] = "width"
+        width: Union[float, TimeSeriesRef] = double(time_series=True)
+
+    @attrs.define
     class Stage(Item):
         _keyword: ClassVar[str] = "stage"
         stage: Union[float, TimeSeriesRef] = double(time_series=True)
@@ -176,7 +173,9 @@ class Sfr(Package):
     @attrs.define
     class CrossSection(Item):
         _keyword: ClassVar[str] = "cross_section"
-        sfrtab: Sfrtab = child(keyword="tab6", direction="in", default=attrs.NOTHING)
+        sfrtab: Sfrtab = child(
+            keyword="tab6", direction="in", hosts=(("feature", "ifno"),), default=attrs.NOTHING
+        )
 
     @attrs.define
     class Auxiliary(Item):
@@ -187,18 +186,20 @@ class Sfr(Package):
     @attrs.define
     class StressPeriodData(Item):
         ifno: int = integer(index=True, fk="packagedata.ifno")
-        sfrsetting: "Sfr.Status | Sfr.Bedk | Sfr.Manning | Sfr.Stage | Sfr.Inflow | Sfr.Rainfall | Sfr.Evaporation | Sfr.Runoff | Sfr.Diversion | Sfr.UpstreamFraction | Sfr.CrossSection | Sfr.Auxiliary" = union()  # noqa: E501
+        sfrsetting: "Sfr.Status | Sfr.Bedk | Sfr.Manning | Sfr.Width | Sfr.Stage | Sfr.Inflow | Sfr.Rainfall | Sfr.Evaporation | Sfr.Runoff | Sfr.Diversion | Sfr.UpstreamFraction | Sfr.CrossSection | Sfr.Auxiliary" = union()  # noqa: E501
 
     storage: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="activate reach storage",
     )
     ats_courant: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="target Courant number for adaptive time stepping",
     )
     auxiliary: Optional[NDArray[np.str_]] = array(
@@ -206,35 +207,41 @@ class Sfr(Package):
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to specify aux variables",
     )
     boundnames: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     print_stage: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print calculated stages to listing file",
     )
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print calculated flows to listing file",
     )
     save_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="save stream reach flows to budget file",
     )
     stage_file: Optional[Path] = file(
@@ -244,6 +251,7 @@ class Sfr(Package):
         optional=True,
         direction="out",
         keyword="stage",
+        option_label="directive",
     )
     budget_file: Optional[Path] = file(
         default=None,
@@ -252,6 +260,7 @@ class Sfr(Package):
         optional=True,
         direction="out",
         keyword="budget",
+        option_label="directive",
     )
     budgetcsv_file: Optional[Path] = file(
         default=None,
@@ -260,6 +269,7 @@ class Sfr(Package):
         optional=True,
         direction="out",
         keyword="budgetcsv",
+        option_label="directive",
     )
     package_convergence_file: Optional[Path] = file(
         default=None,
@@ -268,50 +278,64 @@ class Sfr(Package):
         optional=True,
         direction="out",
         keyword="package_convergence",
+        option_label="directive",
     )
     ts: list[Ts] = child(
-        block="options", keyword="ts6", direction="in", default=attrs.Factory(list)
+        block="options",
+        keyword="ts6",
+        direction="in",
+        option_label="logical",
+        default=attrs.Factory(list),
     )
-    obs: Optional[Obs] = child(block="options", keyword="obs6", direction="in")
+    obs: Optional[Obs] = child(
+        block="options", keyword="obs6", direction="in", option_label="directive"
+    )
     mover: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
     )
     maximum_picard_iterations: Optional[int] = integer(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="SFR picard iterations",
     )
     maximum_iterations: Optional[int] = integer(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="SFR Newton-Raphson iterations",
     )
     maximum_depth_change: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="depth closure tolerance",
     )
     unit_conversion: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
+        option_label="layout",
         longname="conversion factor",
     )
     length_conversion: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
+        option_label="layout",
         longname="length conversion factor",
     )
     time_conversion: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
+        option_label="layout",
         longname="time conversion factor",
     )
     nreaches: Optional[int] = integer(
@@ -351,7 +375,7 @@ class Sfr(Package):
         default=None,
         repr=False,
         block="period",
-        fill_forward=True,
+        persistence="per_setting",
         tagged=False,
     )
 
@@ -364,6 +388,7 @@ SfrInitialstages = Sfr.Initialstages
 SfrStatus = Sfr.Status
 SfrBedk = Sfr.Bedk
 SfrManning = Sfr.Manning
+SfrWidth = Sfr.Width
 SfrStage = Sfr.Stage
 SfrInflow = Sfr.Inflow
 SfrRainfall = Sfr.Rainfall

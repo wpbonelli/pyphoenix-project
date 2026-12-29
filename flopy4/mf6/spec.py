@@ -39,13 +39,17 @@ from flopy4.spec import is_array
 
 FieldType = Literal["keyword", "integer", "double", "string", "list", "record"]
 
-# As in the DFN schema. An index is 1-based in the file, 0-based in memory;
-# a "signed" one's sign carries a meaning of its own (SFR's ic). A cellid
-# is in the grid of the component's own model (None), or of an exchange's
-# first or second ("1", "2").
+# As in the Layer 3a file schema. An index is 1-based in the file, 0-based
+# in memory; a "signed" one's sign carries a meaning of its own (SFR's ic).
+# A cellid is in the grid of the component's own model (None), or of an
+# exchange's first or second ("model1", "model2").
 Index = bool | Literal["signed"]
-CellModel = Literal["1", "2"] | None
+CellModel = Literal["model1", "model2"] | None
 FileDirection = Literal[None, "in", "out"]
+OptionLabel = Literal["logical", "layout", "directive", "mixed"]
+PeriodPersistence = Literal["none", "replace", "per_array", "per_setting"]
+
+_VARIANT_FLAGS = ("readasarrays", "readarraygrid")
 
 
 def _recount(count: str):
@@ -108,6 +112,7 @@ class FieldKwargs(TypedDict, total=False):
     netcdf: bool
     tagged: bool
     when: str | None
+    option_label: OptionLabel | None
 
 
 def _pipe(*hooks):
@@ -120,7 +125,7 @@ def _field(type_: str, kwargs: FieldKwargs, **attributes) -> Any:
     common ones in ``kwargs``) in its metadata where set."""
     metadata = dict(kwargs.get("metadata") or {})
     metadata["type"] = type_
-    for key in ("block", "longname", "optional", "netcdf", "tagged", "when"):
+    for key in ("block", "longname", "optional", "netcdf", "tagged", "when", "option_label"):
         if kwargs.get(key):
             metadata[key] = kwargs[key]  # type: ignore[literal-required]
     if kwargs.get("tagged") is False:
@@ -210,19 +215,18 @@ def string(
     rule: str | None = None,
     empty_is_none: bool = False,
     fill_forward: bool = False,
+    persistence: PeriodPersistence | None = None,
+    empty_clears: bool = False,
     valid: tuple[str, ...] = (),
     **kwargs: Unpack[FieldKwargs],
 ) -> Any:
     """A string. A time series one may name a time series instead. It can't
     be empty, unless ``empty_is_none``, when an empty string is no value.
     A key (``pk``, or ``fk``, the path of the key it names) may be unique
-    only within the value of another column, its ``scope`` (MVR's
-    ``pname`` within ``mname``). An fk may have a ``rule``, which picks the
-    component it names in, or with a scope narrows its keys (MVR's
-    ``pname``, packages with ``mover`` on); see `flopy4.mf6.keys`.
-    A ``fill_forward`` one is given per period (STO's steady-state or
-    transient), a period without one keeping the last's. One of ``valid``
-    is kept as ``valid`` spells it, whatever its case."""
+    only within the value of another column, its ``scope``.
+    A ``fill_forward`` or ``persistence`` one is given per period (STO's
+    steady-state or transient), a period without one keeping the last's.
+    One of ``valid`` is kept as ``valid`` spells it, whatever its case."""
     if valid:
         _convert_first(kwargs, _to_valid(valid))
     if time_series:
@@ -230,6 +234,8 @@ def string(
     if empty_is_none:
         _convert_first(kwargs, _empty_to_none)
     _validate(kwargs, _not_empty)
+    if persistence is not None and persistence != "none":
+        fill_forward = True
     return _field(
         "string",
         kwargs,
@@ -239,6 +245,8 @@ def string(
         scope=scope,
         rule=rule,
         fill_forward=fill_forward,
+        persistence=persistence,
+        empty_clears=empty_clears,
         valid=valid,
     )
 
@@ -301,8 +309,9 @@ def cellid_(
 ) -> Any:
     """A cellid: a grid cell, as a tuple of its components, 0-based (in
     the file ``ncelldim`` 1-based integers). In the grid of the component's
-    own ``model``, or an exchange's first or second (``"1"``, ``"2"``).
-    One that may ``allow_zero`` is None for no cell (zeros in the file).
+    own ``model``, or an exchange's first or second (``"model1"``,
+    ``"model2"``). One that may ``allow_zero`` is None for no cell (zeros in
+    the file).
 
     Named with a trailing underscore, like `list_`, as fields are often
     named ``cellid``: one would shadow it for the fields after it."""
@@ -320,6 +329,8 @@ def array(
     allow_zero: bool = False,
     time_series: bool = False,
     fill_forward: bool = False,
+    persistence: PeriodPersistence | None = None,
+    empty_clears: bool = False,
     **kwargs: Unpack[FieldKwargs],
 ) -> Any:
     """An array, of the dimensions ``shape`` names: a component's grid array
@@ -346,6 +357,8 @@ def array(
         kwargs["on_setattr"] = _pipe(
             attrs.setters.convert, _recount(shape[0]), kwargs.get("on_setattr")
         )
+    if persistence is not None and persistence != "none":
+        fill_forward = True
     return _field(
         "array",
         kwargs,
@@ -358,6 +371,8 @@ def array(
         allow_zero=allow_zero,
         time_series=time_series,
         fill_forward=fill_forward,
+        persistence=persistence,
+        empty_clears=empty_clears,
     )
 
 
@@ -365,17 +380,19 @@ def list_(
     *,
     shape: tuple[str, ...] = (),
     fill_forward: bool = False,
+    persistence: PeriodPersistence | None = None,
+    empty_clears: bool = False,
     write_if_empty: bool = False,
     dim_required: bool = False,
     **kwargs: Unpack[FieldKwargs],
 ) -> Any:
     """A list of items. Its ``shape``, if any, is the dimension counting its
     rows, exact (``("nper",)``) or a bound (``("<=maxbound",)``). A
-    ``fill_forward`` list is given per period, each period's rows carrying
-    on until the next's. A ``write_if_empty`` one's block is written even
-    with no rows. ``dim_required`` means that dimension can't be defaulted
-    from the list's own row count -- its absence must raise instead (see
-    `Package._set_dim_from_rows`)."""
+    ``fill_forward`` or ``persistence`` list is given per period, each
+    period's rows carrying on until the next's. A ``write_if_empty`` one's
+    block is written even with no rows. ``dim_required`` means that
+    dimension can't be defaulted from the list's own row count -- its
+    absence must raise instead (see `Package._set_dim_from_rows`)."""
     if len(shape) > 1:
         raise ValueError(f"a list has at most one dimension, got {shape!r}")
     if kwargs.get("block"):
@@ -383,11 +400,15 @@ def list_(
         kwargs["on_setattr"] = _pipe(
             attrs.setters.convert, attrs.setters.validate, _coerce_rows, kwargs.get("on_setattr")
         )
+    if persistence is not None and persistence != "none":
+        fill_forward = True
     return _field(
         "list",
         kwargs,
         shape=shape,
         fill_forward=fill_forward,
+        persistence=persistence,
+        empty_clears=empty_clears,
         write_if_empty=write_if_empty,
         dim_required=dim_required,
     )
@@ -541,6 +562,16 @@ def _attach_children(instance, attribute, value):
     return value if attach is None else attach(attribute.name, value)
 
 
+def hosted(*, default: Any = None, name: str | None = None) -> Any:
+    """A logical attribute serialized on a parent component's binding row.
+
+    Populated from the enclosing row when attached to a parent (for example,
+    ``Spc.flow_package`` from SSM's ``fileinput.pname`` or ``Laktab.feature``
+    from LAK's ``tables.ifno``).
+    """
+    return attrs.field(default=default, metadata={"hosted": name or True})
+
+
 def child(
     block: str | None = None,
     default=None,
@@ -548,22 +579,30 @@ def child(
     keyword: str | None = None,
     direction: FileDirection | None = None,
     row: tuple[str, ...] | None = None,
+    hosts: tuple[tuple[str, str], ...] | None = None,
+    option_label: OptionLabel | None = None,
 ):
     """A child component field: the component itself, standing in for the
     DFN field that names its file. A child named by a file record
     (``NCF6 FILEIN <file>``) has the record's keyword and direction. A
     child named by a row in a name file (``GWF6 model.nam model``) has the
     row's columns, as the child's attributes they hold (see
-    `flopy4.mf6.converter.binding`)."""
+    `flopy4.mf6.converter.binding`). A child inside a list row may declare
+    ``hosts``, mapping logical child attribute names to sibling row column
+    names."""
     metadata: dict = {"child": True}
     if block:
         metadata["block"] = block
     if row:
         metadata["row"] = row
+    if hosts:
+        metadata["hosts"] = hosts
     if keyword:
         metadata["_keyword"] = keyword.lower()
     if direction:
         metadata["direction"] = direction
+    if option_label:
+        metadata["option_label"] = option_label
     return attrs.field(
         default=default,
         converter=converter or attrs.Converter(coerce_child, takes_self=True, takes_field=True),
@@ -698,11 +737,13 @@ class Header(NamedTuple):
     """A repeating block's header kind, as codegen records it in a
     component class's ``headers``: ``integer`` (a period's IPER,
     SOLUTIONGROUP's number), ``double`` (a TAS time) or ``record`` (OBS's
-    ``FILEOUT <name>``), and whether an integer is an index, 1-based in the
-    file and 0-based in memory (IPER is, the DFN's ``index``)."""
+    ``FILEOUT <name>``), whether an integer is an index (1-based in the file,
+    0-based in memory), and the block's period persistence semantics."""
 
     kind: str
     index: bool = False  # type: ignore[assignment]
+    persistence: PeriodPersistence = "none"
+    empty_clears: bool = False
 
 
 def computed_fields(cls) -> tuple[str, ...]:
@@ -712,16 +753,28 @@ def computed_fields(cls) -> tuple[str, ...]:
     return ("maxbound",) if isinstance(getattr(cls, "maxbound", None), property) else ()
 
 
+def constant_options(cls) -> tuple[str, ...]:
+    """Return variant-flag options declared as class constants on ``cls``."""
+    field_names = attrs.fields_dict(cls) if attrs.has(cls) else {}
+    return tuple(
+        name
+        for name in _VARIANT_FLAGS
+        if name not in field_names and getattr(cls, name, False) is True
+    )
+
+
 @cache
 def file_blocks(cls) -> dict[str, list[Attribute]]:
     """A class's blocks in file order, each with its fields in file order:
     options and dimensions first, so a block can read by those before it. A
-    list package's DIMENSIONS block may hold only its computed MAXBOUND, so
-    has no fields."""
+    list package's DIMENSIONS block may hold only its computed MAXBOUND, and
+    a variant package's OPTIONS block may hold only its constant flag."""
     blocks: dict[str, list[Attribute]] = {}
     for a in attrs.fields(cls):
         if (block := a.metadata.get("block")) and a.init is not False:
             blocks.setdefault(block, []).append(a)
+    if constant_options(cls) and "options" not in blocks:
+        blocks = {"options": [], **blocks}
     if computed_fields(cls) and "dimensions" not in blocks:
         names = list(blocks)
         names.insert(1 if names[:1] == ["options"] else 0, "dimensions")
@@ -817,5 +870,11 @@ def block_keys(cls, block: str) -> BlockKeys:
         else:
             for tag in leading_tags(f):
                 tagged[tag] = (*tagged.get(tag, ()), f)
-    computed = computed_fields(cls) if block == "dimensions" else ()
+    computed = (
+        computed_fields(cls)
+        if block == "dimensions"
+        else constant_options(cls)
+        if block == "options"
+        else ()
+    )
     return BlockKeys(tagged=tagged, dynamic=dynamic, untagged=untagged, computed=computed)

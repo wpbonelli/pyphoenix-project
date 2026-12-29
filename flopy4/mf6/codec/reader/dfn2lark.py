@@ -5,7 +5,7 @@ import sys
 from os import PathLike
 from pathlib import Path
 
-from modflow_devtools.dfns.schema import Component
+from modflow_devtools.spec.formats.mf6_files import Component, convert_dfns
 
 from flopy4.mf6.codec.reader.grammar import make_grammars
 
@@ -48,7 +48,7 @@ def main() -> None:
     from modflow_devtools.dfns import LocalDfnRegistry
 
     registry = LocalDfnRegistry(path=Path(args.dfndir))
-    dfns = registry.spec(schema_version=_DFN_SCHEMA_VERSION).components
+    dfns = convert_dfns(registry.spec(schema_version=_DFN_SCHEMA_VERSION)).components
 
     try:
         make(dfns, args.outdir)

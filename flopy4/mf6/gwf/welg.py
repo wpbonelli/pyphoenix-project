@@ -20,7 +20,7 @@ class Welg(Package):
     multi_package: ClassVar[bool] = True
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True),
+        "period": Header("integer", index=True, persistence="per_array", empty_clears=True),
     }
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
@@ -29,54 +29,49 @@ class Welg(Package):
         "wel-reduction": (("cellid",),),
     }
 
-    key_sets: ClassVar[dict[str, str]] = {
-        "bound": "<=maxbound",
-        "mover_provider": "<=maxbound",
-    }
-    key_set_when: ClassVar[dict[str, str]] = {
-        "mover_provider": "mover",
-    }
+    readarraygrid: ClassVar[bool] = True
 
-    readarraygrid: bool = keyword(
-        default=True,
-        block="options",
-        longname="use array-based grid input",
-    )
     auxiliary: Optional[NDArray[np.str_]] = array(
         default=None,
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to specify aux variables",
     )
     auxmultname: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="name of auxiliary variable for multiplier",
     )
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print calculated flows to listing file",
     )
     save_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="save well flows to budget file",
     )
     auto_flow_reduce: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="cell fractional thickness for reduced pumping",
     )
     afrcsv_file: Optional[Path] = file(
@@ -86,23 +81,29 @@ class Welg(Package):
         optional=True,
         direction="out",
         keyword="auto_flow_reduce_csv",
+        option_label="directive",
     )
     flow_reduction_length: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="layout",
         longname="flow reduction length keyword",
     )
-    obs: Optional[Obs] = child(block="options", keyword="obs6", direction="in")
+    obs: Optional[Obs] = child(
+        block="options", keyword="obs6", direction="in", option_label="directive"
+    )
     mover: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
     )
     export_array_netcdf: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="export array variables to netcdf output files.",
     )
     maxbound: Optional[int] = integer(
@@ -117,7 +118,8 @@ class Welg(Package):
         shape=("nodes",),
         layered=True,
         netcdf=True,
-        fill_forward=True,
+        persistence="per_array",
+        empty_clears=True,
         longname="well rate",
     )
     aux: Optional[dict[int, dict[str, FloatArrayLike]]] = array(
@@ -126,7 +128,8 @@ class Welg(Package):
         shape=("nodes",),
         layered=True,
         netcdf=True,
-        fill_forward=True,
+        persistence="per_array",
+        empty_clears=True,
         fk="options.auxiliary",
         longname="well auxiliary variable iaux",
     )

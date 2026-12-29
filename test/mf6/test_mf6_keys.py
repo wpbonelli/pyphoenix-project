@@ -59,7 +59,7 @@ def test_model_mvr_keys():
         (
             [("wel",), ("riv",)],
             [],
-            "Mvr.packages: pname 'riv' isn't in packages of gwf 'flow'",
+            "MVR mvr (owner flow) references unknown package riv in model flow",
         ),
         (
             [("wel",), ("drn",)],
@@ -118,17 +118,17 @@ def test_exchange_mvr_keys(tmp_path):
         (
             [("c", "wel")],
             [],
-            "Mvr.packages: mname 'c' isn't in models of the simulation",
+            "MVR mvr (owner gwfgwf-1) references model c outside its binding scope",
         ),
         (
             [("a", "riv")],
             [],
-            "Mvr.packages: pname 'riv' (mname 'a') isn't in packages of gwf 'a'",
+            "MVR mvr (owner gwfgwf-1) references unknown package riv in model a",
         ),
         (
-            [("a", "wel"), ("b", "drn")],
-            [("a", "wel", 0, "a", "drn", 0, "FACTOR", 1.0)],
-            "Mvr.stress_period_data: period 0: pname2 'drn' (mname2 'a') isn't in packages",
+            [("a", "wel"), ("b", "lak")],
+            [("a", "wel", 0, "a", "lak", 0, "FACTOR", 1.0)],
+            "Mvr.stress_period_data: period 0: pname2 'lak' (mname2 'a') isn't in packages",
         ),
     ],
 )
@@ -222,32 +222,44 @@ def test_chf_cross_section_keys(tmp_path):
     chf = Chf(name="m")
     Cxs(parent=chf, nsections=1, npoints=2, packagedata=[(0, 2)])
     cdb = Cdb(parent=chf, stress_period_data={0: [[(0,), 0, 1.0], [(1,), 1, 1.0]]})
-    assert key_errors(cdb) == [
-        "Cdb.stress_period_data: period 0: idcxs 1 isn't in packagedata of cxs 'cxs'"
-    ]
+    assert key_errors(cdb) == ["Package cdb-1 in model m references unknown cross-section idcxs=2"]
 
 
 @pytest.mark.parametrize(
     "move, error",
     [
-        (("wel", 1, "lak", 0), "id1 1 isn't below the maxbound of wel 'wel' (1)"),
-        (("lak", 0, "lak", 0), "id1 0 isn't in outlets of lak 'lak'"),
-        (("wel", 0, "lak", 1), "id2 1 isn't in packagedata of lak 'lak'"),
-        (("wel", 0, "wel", 0), "id2 0 is in wel 'wel', which isn't a mover receiver"),
+        (
+            ("wel", 1, "lak", 0),
+            "MVR mvr period 1: provider id 2 is not a valid mover_provider key of flow.wel",
+        ),
+        (
+            ("lak", 0, "lak", 0),
+            "MVR mvr period 1: provider id 1 is not a valid mover_provider key of flow.lak",
+        ),
+        (
+            ("wel", 0, "lak", 1),
+            "MVR mvr period 1: receiver id 2 is not a valid mover_receiver key of flow.lak",
+        ),
+        (
+            ("wel", 0, "wel", 0),
+            "MVR mvr period 1: receiver flow.wel does not play mover_receiver role",
+        ),
     ],
 )
 def test_model_mvr_id_errors(move, error):
     gwf = _gwf("flow")
     mvr = _mvr([("wel",), ("lak",)], [(*move, "FACTOR", 1.0)])
     mvr.parent = gwf
-    assert key_errors(mvr) == [f"Mvr.stress_period_data: period 0: {error}"]
+    assert key_errors(mvr) == [error]
 
 
 def test_exchange_mvr_model_outside_exchange(tmp_path):
     """An exchange's mover names only the exchange's models."""
     mvr = _exchange_mvr(tmp_path, [("a", "wel")], [], extra=[_gwf("c")])
     mvr.packages = [("c", "wel")]
-    assert key_errors(mvr) == ["Mvr.packages: mname 'c' isn't a model of gwfgwf 'gwfgwf-1' (a, b)"]
+    assert key_errors(mvr) == [
+        "MVR mvr (owner gwfgwf-1) references model c outside its binding scope"
+    ]
 
 
 @pytest.mark.parametrize(
@@ -255,7 +267,7 @@ def test_exchange_mvr_model_outside_exchange(tmp_path):
     [
         (
             [("wel", 0, "lak", 0, "FACTOR", 1.0)],
-            ["Mvr.stress_period_data: period 0: id1 0 is in wel 'wel', which hasn't mover on"],
+            ["MVR mvr period 1: provider flow.wel does not play mover_provider role"],
         ),
         ([], []),
     ],
@@ -267,19 +279,22 @@ def test_model_mvr_mover_off(period, also):
     gwf.wel[0].mover = False
     mvr = _mvr([("wel",), ("lak",)], period)
     mvr.parent = gwf
-    assert key_errors(mvr) == ["Mvr.packages: pname 'wel' hasn't mover on", *also]
+    assert key_errors(mvr) == [
+        "MVR mvr (owner flow) references package wel in model flow without MOVER enabled",
+        *also,
+    ]
 
 
 def test_model_mvr_role_off():
-    """A package plays the mover roles only with MOVER on (the key sets'
-    ``when``), so a period row naming one fails too."""
+    """A package plays the mover roles only with MOVER on, so a period row
+    naming one fails too."""
     gwf = _gwf("flow")
     gwf.lak[0].mover = False
     mvr = _mvr([("wel",), ("lak",)], [("wel", 0, "lak", 0, "FACTOR", 1.0)])
     mvr.parent = gwf
     assert key_errors(mvr) == [
-        "Mvr.packages: pname 'lak' hasn't mover on",
-        "Mvr.stress_period_data: period 0: id2 0 is in lak 'lak', which hasn't mover on",
+        "MVR mvr (owner flow) references package lak in model flow without MOVER enabled",
+        "MVR mvr period 1: receiver flow.lak does not play mover_receiver role",
     ]
 
 
@@ -291,7 +306,9 @@ def test_model_mvr_not_mover():
     Chd(parent=gwf, name="chd", stress_period_data={0: [((0, 0, 1), 1.0)]})
     mvr = _mvr([("wel",), ("chd",)], [])
     mvr.parent = gwf
-    assert key_errors(mvr) == ["Mvr.packages: pname 'chd' isn't a mover"]
+    assert key_errors(mvr) == [
+        "MVR mvr (owner flow) references package chd in model flow without MOVER enabled"
+    ]
 
 
 def test_exchange_mvr_mover_off(tmp_path):
@@ -305,7 +322,9 @@ def test_exchange_mvr_mover_off(tmp_path):
         mvr=mvr,
     )
     _sim(tmp_path, a, b, exchanges=[exg])
-    assert key_errors(mvr) == ["Mvr.packages: pname 'wel' (mname 'a') hasn't mover on"]
+    assert key_errors(mvr) == [
+        "MVR mvr (owner gwfgwf-1) references package wel in model a without MOVER enabled"
+    ]
 
 
 def _transport(tmp_path, pname="wel", bndno=0, exchange=True):
@@ -332,7 +351,9 @@ def test_ssm_spc_keys(tmp_path):
 
 def test_ssm_pname_not_in_flow_model(tmp_path):
     ssm, spc = _transport(tmp_path, pname="riv")
-    assert key_errors(ssm) == ["Ssm.fileinput: pname 'riv' isn't in packages of gwf 'flow'"]
+    assert key_errors(ssm) == [
+        "SSM ssm in model trans references unknown flow package riv in flow model flow"
+    ]
     assert key_errors(spc) == []  # reported by SSM
 
 
@@ -346,7 +367,7 @@ def test_ssm_pname_without_exchange(tmp_path):
 def test_spc_bndno_past_bounds(tmp_path):
     _, spc = _transport(tmp_path, bndno=1)
     assert key_errors(spc) == [
-        "Spc.stress_period_data: period 0: bndno 1 isn't below the maxbound of wel 'wel' (1)"
+        "SPC trans.ssm.spc-1 period 1: bndno 2 is not a valid bound key of flow.wel"
     ]
 
 
@@ -425,15 +446,19 @@ def test_sfr_period_diversion_errors(periods, error):
 
 def test_ssm_package_in_both_lists(tmp_path):
     ssm, _ = _transport(tmp_path)
+    gwf = ssm._parent.flow_model
+    gwf.wel[0].auxiliary = ["conc"]
     ssm.sources = [("wel", "AUX", "conc")]
-    assert key_errors(ssm) == ["Ssm.fileinput: pname 'wel' is also in sources"]
+    assert key_errors(ssm) == [
+        "SSM ssm in model trans lists flow package wel in both SOURCES and FILEINPUT"
+    ]
 
 
 def test_spc_on_advanced_package(tmp_path):
     """SPC on an advanced package numbers its bounds: LAK's connections."""
     _, spc = _transport(tmp_path, pname="lak", bndno=1)
     assert key_errors(spc) == [
-        "Spc.stress_period_data: period 0: bndno 1 isn't below the nlakeconn of lak 'lak' (1)"
+        "SPC trans.ssm.spc-1 period 1: bndno 2 is not a valid bound key of flow.lak"
     ]
 
 
@@ -445,3 +470,125 @@ def test_spc_on_advanced_package_with_apt(tmp_path):
     ssm, spc = _transport(tmp_path, pname="lak", bndno=5)
     Lkt(parent=ssm._parent, name="lkt", flow_package_name="lak")
     assert key_errors(spc) == []
+
+
+def test_hosted_flow_package_and_model_flow_model(tmp_path):
+    """SSM hosts flow_package and mixed on Spc; Model.flow_model resolves via exchanges."""
+    ssm, spc = _transport(tmp_path, pname="wel", bndno=0)
+    gwt = ssm._parent
+    assert spc.flow_package == "wel"
+    assert spc.mixed is False
+    assert gwt.flow_model is not None
+    assert gwt.flow_model.name == "flow"
+
+
+def test_spc_and_spca_role_checks(tmp_path):
+    """SPC cannot target layer-array packages (RCHA), and SPCA can only target them."""
+    from flopy4.mf6.exg.gwfgwt import Gwfgwt
+    from flopy4.mf6.gwf import Rcha
+    from flopy4.mf6.gwt import Dis as GwtDis
+    from flopy4.mf6.gwt import Gwt, Ssm
+    from flopy4.mf6.utl.spc import Spc
+    from flopy4.mf6.utl.spca import Spca
+
+    gwf = _gwf("flow")
+    Rcha(parent=gwf, name="rcha", recharge={0: 0.01})
+    gwt = Gwt(name="trans", dis=GwtDis(nlay=1, nrow=1, ncol=2))
+    bad_spc = Spc(maxbound=1, stress_period_data={0: [(0, Spc.Concentration(1.0))]})
+    bad_spca = Spca(concentration={0: 1.0})
+    good_spca = Spca(concentration={0: 1.0})
+    Ssm(parent=gwt, fileinput=[("rcha", bad_spc), ("wel", bad_spca)])
+    _sim(tmp_path, gwf, gwt, exchanges=[Gwfgwt(exgmnamea=gwf, exgmnameb=gwt)])
+
+    assert any("cannot target layer-array" in e for e in key_errors(bad_spc))
+    assert any("can only target layer-array" in e for e in key_errors(bad_spca))
+
+    gwt2 = Gwt(name="trans2", dis=GwtDis(nlay=1, nrow=1, ncol=2))
+    Ssm(parent=gwt2, fileinput=[("rcha", good_spca)])
+    _sim(tmp_path, _gwf("flow2"), gwt2)
+    assert good_spca.flow_package == "rcha"
+
+
+def test_obs_layer2_checks(tmp_path):
+    """Layer 2 OBS rules catch unknown types, bad id forms, missing BOUNDNAMES, and bad names."""
+    from flopy4.mf6.gwf import Rcha
+    from flopy4.mf6.utl.obs import Obs
+
+    def _obs(parent, entries):
+        return Obs(
+            parent=parent,
+            continuous=[
+                Obs.ContinuousBlock(
+                    output=Obs.Output(obs_output_file_name="out.csv"),
+                    continuous=entries,
+                )
+            ],
+        )
+
+    gwf = _gwf("flow")
+    wel = gwf.wel[0]
+    rcha = Rcha(parent=gwf, name="rcha", recharge={0: 0.01})
+
+    # Valid cellid observation on WEL
+    obs_ok = _obs(wel, [Obs.Continuous(obsname="o1", obstype="wel", id_=(0, 0, 0))])
+    assert key_errors(obs_ok) == []
+
+    # Unknown obstype
+    obs_bad_type = _obs(wel, [Obs.Continuous(obsname="o1", obstype="CHD-FLOW", id_=(0, 0, 0))])
+    assert any("unknown observation type CHD-FLOW" in e for e in key_errors(obs_bad_type))
+
+    # Boundname without BOUNDNAMES option
+    obs_no_bn = _obs(wel, [Obs.Continuous(obsname="o1", obstype="wel", id_="w1")])
+    assert any("without BOUNDNAMES enabled" in e for e in key_errors(obs_no_bn))
+
+    # Boundname enabled, unknown boundname vs known boundname
+    wel.boundnames = True
+    wel.stress_period_data = {0: [((0, 0, 0), -1.0, "w1")]}
+    obs_unknown_bn = _obs(wel, [Obs.Continuous(obsname="o1", obstype="wel", id_="missing")])
+    assert any("unknown boundname missing" in e for e in key_errors(obs_unknown_bn))
+    obs_good_bn = _obs(wel, [Obs.Continuous(obsname="o1", obstype="wel", id_="W1")])
+    assert key_errors(obs_good_bn) == []
+
+    # Invalid wire form: boundname on layer-array RCHA (only cellid allowed)
+    obs_bad_form = _obs(rcha, [Obs.Continuous(obsname="o1", obstype="rch", id_="r1")])
+    assert any("invalid id form (boundname, none)" in e for e in key_errors(obs_bad_form))
+
+    # Invalid wire form: unexpected id2 on WEL
+    obs_extra_id2 = _obs(
+        wel, [Obs.Continuous(obsname="o1", obstype="wel", id_=(0, 0, 0), id2=(0, 0, 1))]
+    )
+    assert any("invalid id form (cellid, cellid)" in e for e in key_errors(obs_extra_id2))
+
+    # Unobservable target (IC has no observations)
+    obs_unobs = _obs(gwf.ic, [Obs.Continuous(obsname="o1", obstype="head", id_=(0, 0, 0))])
+    assert any("does not implement the observable role" in e for e in key_errors(obs_unobs))
+
+
+def test_evaluate_rules_simulation_k5_k8_k10(tmp_path):
+    """Full Layer 2 evaluation catches K5 option coherence, K8 co-occurrence, and K10 SFR cycles."""
+    from flopy4.mf6.gwf import Sfr
+    from flopy4.mf6.rules import evaluate_rules
+
+    gwf = Gwf(
+        name="flow",
+        newtonoptions=True,
+        dis=Dis(nlay=1, nrow=1, ncol=2, top=1.0, botm=2.0),
+    )
+    Npf(parent=gwf, perched=True)
+    Wel(parent=gwf, name="w1", auxmultname="missing_aux", stress_period_data={0: [((0, 0, 0), -1)]})
+    reach = (1.0, 1.0, 0.001, 0.0, 1.0, 1.0, 0.03, 2, 1.0, 0)
+    Sfr(
+        parent=gwf,
+        name="sfr",
+        nreaches=2,
+        packagedata=[(0, (0, 0, 0), *reach), (1, (0, 0, 1), *reach)],
+        connectiondata=[(0, (2, -2)), (1, (1, -1))],  # 1 -> 2 -> 1 cycle
+    )
+    sim = _sim(tmp_path, gwf)
+
+    violations = evaluate_rules(sim, include_cells=True)
+    preds = {v.predicate for v in violations}
+    assert "err_npf_newton_perched" in preds
+    assert "err_auxmultname_missing_aux" in preds
+    assert "err_cell_top_le_bot" in preds
+    assert "warn_sfr_cycle" in preds

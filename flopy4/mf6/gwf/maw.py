@@ -36,7 +36,7 @@ class Maw(Package):
     multi_package: ClassVar[bool] = True
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True),
+        "period": Header("integer", index=True, persistence="per_setting"),
     }
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
@@ -51,16 +51,6 @@ class Maw(Package):
         "rate": (("index",), ("string",)),
         "rate-to-mvr": (("index",), ("string",)),
         "storage": (("index",), ("string",)),
-    }
-
-    key_sets: ClassVar[dict[str, str]] = {
-        "bound": "<=ngwfnodes",
-        "mover_provider": "packagedata.ifno",
-        "mover_receiver": "packagedata.ifno",
-    }
-    key_set_when: ClassVar[dict[str, str]] = {
-        "mover_provider": "mover",
-        "mover_receiver": "mover",
     }
 
     legacy_kwargs: ClassVar[dict[str, Legacy]] = {
@@ -107,7 +97,7 @@ class Maw(Package):
     @attrs.define
     class ConnectionStatus(Item):
         _keyword: ClassVar[str] = "connection_status"
-        icon: int = integer(index=True)
+        icon: int = integer(index=True, fk="connectiondata.icon", scope="ifno")
         connstatus: str = string()
 
     @attrs.define
@@ -165,35 +155,41 @@ class Maw(Package):
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to specify aux variables",
     )
     boundnames: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     print_head: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print calculated heads to listing file",
     )
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print calculated flows to listing file",
     )
     save_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="save well flows to budget file",
     )
     head_file: Optional[Path] = file(
@@ -203,6 +199,7 @@ class Maw(Package):
         optional=True,
         direction="out",
         keyword="head",
+        option_label="directive",
     )
     budget_file: Optional[Path] = file(
         default=None,
@@ -211,6 +208,7 @@ class Maw(Package):
         optional=True,
         direction="out",
         keyword="budget",
+        option_label="directive",
     )
     budgetcsv_file: Optional[Path] = file(
         default=None,
@@ -219,41 +217,48 @@ class Maw(Package):
         optional=True,
         direction="out",
         keyword="budgetcsv",
+        option_label="directive",
     )
     no_well_storage: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="deactivate well storage",
     )
     flow_correction: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="activate flow correction",
     )
     non_vertical_wells: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="activate non-vertical well connections",
     )
     flowing_wells: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="activate flowing wells",
     )
     shutdown_theta: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="shutdown theta",
     )
     shutdown_kappa: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="shutdown kappa",
     )
     mfrcsv_file: Optional[Path] = file(
@@ -263,15 +268,23 @@ class Maw(Package):
         optional=True,
         direction="out",
         keyword="maw_flow_reduce_csv",
+        option_label="directive",
     )
     ts: list[Ts] = child(
-        block="options", keyword="ts6", direction="in", default=attrs.Factory(list)
+        block="options",
+        keyword="ts6",
+        direction="in",
+        option_label="logical",
+        default=attrs.Factory(list),
     )
-    obs: Optional[Obs] = child(block="options", keyword="obs6", direction="in")
+    obs: Optional[Obs] = child(
+        block="options", keyword="obs6", direction="in", option_label="directive"
+    )
     mover: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
     )
     nmawwells: Optional[int] = integer(
         default=None,
@@ -299,7 +312,7 @@ class Maw(Package):
         default=None,
         repr=False,
         block="period",
-        fill_forward=True,
+        persistence="per_setting",
         tagged=False,
     )
 

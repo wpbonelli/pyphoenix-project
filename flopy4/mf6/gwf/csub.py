@@ -29,7 +29,7 @@ class Csub(Package):
     ftype: ClassVar[str] = "CSUB6"
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True),
+        "period": Header("integer", index=True, persistence="replace", empty_clears=True),
     }
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
@@ -97,89 +97,104 @@ class Csub(Package):
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     save_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="keyword to save CSUB flows",
     )
     gammaw: Optional[float] = double(
         default=9806.65,
         block="options",
         optional=True,
+        option_label="logical",
         longname="unit weight of water",
     )
     beta: Optional[float] = double(
         default=4.6512e-10,
         block="options",
         optional=True,
+        option_label="logical",
         longname="compressibility of water",
     )
     elastic_inelastic_smoothing: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="elastic to inelastic smoothing",
     )
     strict_effective_stress: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="terminate on negative effective stress",
     )
     head_based: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="mixed",
         longname="keyword to indicate the head-based formulation will be used",
     )
     initial_preconsolidation_head: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="layout",
         longname="keyword to indicate that preconsolidation heads will be specified",
     )
     ndelaycells: Optional[int] = integer(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="number of interbed cell nodes",
     )
     compression_indices: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="layout",
         longname="keyword to indicate CR and CC are read instead of SSE and SSV",
     )
     update_material_properties: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to indicate material properties can change during the simulations",
     )
     cell_fraction: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="layout",
         longname="keyword to indicate cell fraction interbed thickness",
     )
     specified_initial_interbed_state: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="layout",
         longname="keyword to indicate that absolute initial states will be specified",
     )
     specified_initial_preconsolidation_stress: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="layout",
         longname=(
             "keyword to indicate that absolute initial preconsolidation stresses (head) will be "
             "specified"
@@ -189,12 +204,14 @@ class Csub(Package):
         default=False,
         block="options",
         optional=True,
+        option_label="layout",
         longname="keyword to indicate that absolute initial delay bed heads will be specified",
     )
     effective_stress_lag: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname=(
             "keyword to indicate that specific storage will be calculate using the effective "
             "stress from the previous time step"
@@ -207,6 +224,7 @@ class Csub(Package):
         optional=True,
         direction="out",
         keyword="strain_csv_interbed",
+        option_label="directive",
     )
     straincg_file: Optional[Path] = file(
         default=None,
@@ -215,6 +233,7 @@ class Csub(Package):
         optional=True,
         direction="out",
         keyword="strain_csv_coarse",
+        option_label="directive",
     )
     compaction_file: Optional[Path] = file(
         default=None,
@@ -223,6 +242,7 @@ class Csub(Package):
         optional=True,
         direction="out",
         keyword="compaction",
+        option_label="directive",
     )
     compaction_elastic_file: Optional[Path] = file(
         default=None,
@@ -231,6 +251,7 @@ class Csub(Package):
         optional=True,
         direction="out",
         keyword="compaction_elastic",
+        option_label="directive",
     )
     compaction_inelastic_file: Optional[Path] = file(
         default=None,
@@ -239,6 +260,7 @@ class Csub(Package):
         optional=True,
         direction="out",
         keyword="compaction_inelastic",
+        option_label="directive",
     )
     compaction_interbed_file: Optional[Path] = file(
         default=None,
@@ -247,6 +269,7 @@ class Csub(Package):
         optional=True,
         direction="out",
         keyword="compaction_interbed",
+        option_label="directive",
     )
     compaction_coarse_file: Optional[Path] = file(
         default=None,
@@ -255,6 +278,7 @@ class Csub(Package):
         optional=True,
         direction="out",
         keyword="compaction_coarse",
+        option_label="directive",
     )
     zdisplacement_file: Optional[Path] = file(
         default=None,
@@ -263,6 +287,7 @@ class Csub(Package):
         optional=True,
         direction="out",
         keyword="zdisplacement",
+        option_label="directive",
     )
     package_convergence_file: Optional[Path] = file(
         default=None,
@@ -271,11 +296,25 @@ class Csub(Package):
         optional=True,
         direction="out",
         keyword="package_convergence",
+        option_label="directive",
     )
     ts: list[Ts] = child(
-        block="options", keyword="ts6", direction="in", default=attrs.Factory(list)
+        block="options",
+        keyword="ts6",
+        direction="in",
+        option_label="logical",
+        default=attrs.Factory(list),
     )
-    obs: Optional[Obs] = child(block="options", keyword="obs6", direction="in")
+    obs: Optional[Obs] = child(
+        block="options", keyword="obs6", direction="in", option_label="directive"
+    )
+    export_array_netcdf: bool = keyword(
+        default=False,
+        block="options",
+        optional=True,
+        option_label="directive",
+        longname="export array variables to netcdf output files.",
+    )
     ninterbeds: Optional[int] = integer(
         default=None,
         block="dimensions",
@@ -331,7 +370,8 @@ class Csub(Package):
         default=None,
         repr=False,
         block="period",
-        fill_forward=True,
+        persistence="replace",
+        empty_clears=True,
         tagged=False,
         shape=("<=maxsig0",),
     )

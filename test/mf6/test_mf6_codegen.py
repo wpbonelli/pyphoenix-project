@@ -22,7 +22,16 @@ from pathlib import Path
 import attrs
 import numpy as np
 import pytest
-from modflow_devtools.dfns.schema import Array, Double, Integer, Keyword, Record, String, Union
+from modflow_devtools.spec.formats.mf6_files import (
+    Array,
+    Double,
+    Integer,
+    Keyword,
+    Record,
+    String,
+    Union,
+    convert_dfns,
+)
 
 from flopy4.mf6.component import FNAMES
 from flopy4.mf6.utils.codegen.filters import (
@@ -59,7 +68,7 @@ def all_dfns(dfn_path):
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", message=".*modflow_devtools.dfns.*experimental.*")
         registry = LocalDfnRegistry(path=dfn_path)
-        return registry.spec(schema_version="2.0.0.dev3").components
+        return convert_dfns(registry.spec(schema_version="2.0.0.dev3")).components
 
 
 # Simple tier: Package subclasses with only scalars, arrays, and path records.
@@ -245,7 +254,7 @@ class TestFilters:
 
     def test_is_generatable_file_record(self):
         """A record with a filein/fileout child is generatable as a path."""
-        from modflow_devtools.dfns.schema import File
+        from modflow_devtools.spec.formats.mf6_files import File
 
         f = Record(
             name="my_filerecord",
@@ -422,11 +431,22 @@ def test_simulation_spec(all_dfns):
         (
             "exg-gwfgwt",
             [
-                ("exgmnamea", "Model | str | None", "reference(many=False, required=True)"),
-                ("exgmnameb", "Model | str | None", "reference(many=False, required=True)"),
+                (
+                    "exgmnamea",
+                    "Model | str | None",
+                    'reference(many=False, required=True, hosted="model1")',
+                ),
+                (
+                    "exgmnameb",
+                    "Model | str | None",
+                    'reference(many=False, required=True, hosted="model2")',
+                ),
             ],
         ),
-        ("sln-ims", [("slnmnames", "list[Model | str]", 'reference(alias="models")')]),
+        (
+            "sln-ims",
+            [("slnmnames", "list[Model | str]", 'reference(alias="models", hosted="models")')],
+        ),
         ("gwf-chd", []),
     ],
 )
@@ -550,16 +570,16 @@ def test_lak_numeric_index_autodetects_cellid(all_dfns):
 @pytest.mark.parametrize(
     "name,item,expected",
     [
-        ("exg-gwfgwf", "Exchangedata", {"cellidm1": "1", "cellidm2": "2"}),
-        ("exg-gwtgwt", "Exchangedata", {"cellidm1": "1", "cellidm2": "2"}),
-        ("gwf-gnc", "Gncdata", {"cellidn": "1", "cellidm": "2", "cellidsj": "1"}),
+        ("exg-gwfgwf", "Exchangedata", {"cellidm1": "model1", "cellidm2": "model2"}),
+        ("exg-gwtgwt", "Exchangedata", {"cellidm1": "model1", "cellidm2": "model2"}),
+        ("gwf-gnc", "Gncdata", {"cellidn": "model1", "cellidm": "model2", "cellidsj": "model1"}),
         ("gwf-chd", "StressPeriodData", {"cellid": None}),
     ],
 )
 def test_cellid_model_from_dfn(all_dfns, name, item, expected):
-    """Each cellid column says which model's grid it refers to, as the
-    DFN does: "1"/"2" for an exchange's first/second model, nothing for the
-    component's own."""
+    """Each cellid column says which model's grid it refers to, as Layer 3a
+    does: "model1"/"model2" for an exchange's first/second model, nothing
+    for the component's own."""
     if name not in all_dfns:
         pytest.skip(f"{name} not in DFN set")
     spec = build_component_spec(all_dfns[name], root=Path("/fake"))
@@ -1008,7 +1028,17 @@ def test_subpackage_field(tmp_path, all_dfns):
     skip = {n for n in all_dfns if n != "gwf-dis"}
     (spec,) = make_modules(dfns=all_dfns, outdir=tmp_path, skip=skip, makedirs=True)
     text = spec.outpath.read_text()
-    assert 'ncf: Optional[Ncf] = child(block="options", keyword="ncf6", direction="in")' in text
+    assert (
+        "ncf: Optional[Ncf] = child(\n"
+        '        block="options", keyword="ncf6", direction="in", option_label="directive"\n'
+        "    )"
+        in text
+        or (
+            'ncf: Optional[Ncf] = child(block="options", keyword="ncf6", '
+            'direction="in", option_label="directive")'
+        )
+        in text
+    )
     assert "ncf_file" not in text
     Dis = _load_class_from_spec(spec, "_codegen_test_subpackage.dis", "Dis")
 
@@ -1060,7 +1090,9 @@ def test_binding_row_columns(all_dfns, name, field, row):
 
 def test_binding_row_column_without_role(all_dfns):
     sim = all_dfns["sim-nam"].model_copy(deep=True)
-    sim.blocks["exchanges"].fields["exchanges"].item.fields["exgmnameb"].fk = None
+    row = sim.blocks["exchanges"].fields["exchanges"].item.fields
+    row["exgmnameb"].fk = None
+    row["exgfile"].hosts.pop("model2", None)
     with pytest.raises(ValueError, match="no role for column 'exgmnameb'"):
         build_component_spec(sim, root=Path("/fake"), dfns=all_dfns)
 
@@ -1154,7 +1186,7 @@ def test_list_block_dim_and_default(tmp_path, all_dfns):
 def test_list_col_dim_only_from_shape(all_dfns):
     """A list links to a dimension only through its shape, with any bound
     operator stripped; a shapeless list isn't linked to a lone dimension."""
-    from modflow_devtools.dfns.schema import List as ListField
+    from modflow_devtools.spec.formats.mf6_files import List as ListField
 
     from flopy4.mf6.utils.codegen.filters import list_col_dim
 
@@ -1225,7 +1257,7 @@ def test_tagged_file_list_is_child_list(tmp_path, all_dfns, name, field, cls, ke
     text = "".join(spec.outpath.read_text().split())
     assert (
         f'{field}:list[{cls}]=child(block="options",keyword="{keyword}",direction="in",'
-        "default=attrs.Factory(list))"
+        'option_label="logical",default=attrs.Factory(list)'
     ) in text
 
 
@@ -1245,8 +1277,8 @@ def test_tagged_record_list_roundtrip(tmp_path, monkeypatch):
     """A tagged list of (non-file) records is a repeatable list[RecordClass]
     field: generated, loaded one element per line, and written back one line
     per element. No real DFN has one yet, so a synthetic one."""
-    from modflow_devtools.dfns.schema import Block, Package
-    from modflow_devtools.dfns.schema import List as ListField
+    from modflow_devtools.spec.formats.mf6_files import Block, Package
+    from modflow_devtools.spec.formats.mf6_files import List as ListField
 
     from flopy4.mf6.codec.reader import loads
     from flopy4.mf6.codec.writer import dumps
@@ -1294,8 +1326,8 @@ def test_union_list_outside_period_roundtrip(tmp_path, monkeypatch):
     """A list of unions gets the same arm classes and keyword dispatch in
     any block, not just the period block. No real DFN has one outside the
     period block yet, so a synthetic one."""
-    from modflow_devtools.dfns.schema import Block, Package
-    from modflow_devtools.dfns.schema import List as ListField
+    from modflow_devtools.spec.formats.mf6_files import Block, Package
+    from modflow_devtools.spec.formats.mf6_files import List as ListField
 
     from flopy4.mf6.codec.reader import loads
     from flopy4.mf6.codec.writer import dumps

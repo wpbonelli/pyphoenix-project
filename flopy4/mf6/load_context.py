@@ -101,7 +101,7 @@ class LoadContext:
         return ncelldim_from_dims(dict(self.dims))
 
     def _exchange_widths(self) -> dict[str, int] | None:
-        """Return the ``ncelldim`` of each exchange model, keyed by ``"1"`` and ``"2"``.
+        """Return the ``ncelldim`` of each exchange model, keyed by ``"model1"`` and ``"model2"``.
 
         Returns ``None`` if no models are attached or if either model has no
         discretization package. Uses ``resolve_dims()`` rather than a hardcoded
@@ -111,7 +111,7 @@ class LoadContext:
         if self.models is None:
             return None
         widths = {}
-        for key, model in zip(("1", "2"), self.models):
+        for key, model in zip(("model1", "model2"), self.models):
             width = model.resolve_dims("ncelldim").get("ncelldim")
             if width is None:
                 return None

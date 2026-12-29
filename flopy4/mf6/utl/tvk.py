@@ -17,7 +17,7 @@ class Tvk(Package):
     ftype: ClassVar[str] = "TVK6"
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True),
+        "period": Header("integer", index=True, persistence="per_setting"),
     }
 
     legacy_kwargs: ClassVar[dict[str, Legacy]] = {
@@ -48,16 +48,21 @@ class Tvk(Package):
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     ts: list[Ts] = child(
-        block="options", keyword="ts6", direction="in", default=attrs.Factory(list)
+        block="options",
+        keyword="ts6",
+        direction="in",
+        option_label="logical",
+        default=attrs.Factory(list),
     )
     stress_period_data: Optional[dict[int, list[StressPeriodData]]] = list_(
         default=None,
         repr=False,
         block="period",
-        fill_forward=True,
+        persistence="per_setting",
         tagged=False,
     )
 

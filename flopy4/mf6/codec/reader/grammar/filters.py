@@ -1,4 +1,4 @@
-from modflow_devtools.dfns.schema import (
+from modflow_devtools.spec.formats.mf6_files import (
     Array,
     InputField,
     Keyword,

@@ -15,13 +15,14 @@ class Hpc(Package):
 
     @attrs.define
     class Partitions(Item):
-        mname: str = string(fk="sim-nam.models.mname")
+        mname: str = string()
         mrank: int = integer()
 
     print_table: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="model print table to listing file",
     )
     partitions: Optional[list[Partitions]] = list_(

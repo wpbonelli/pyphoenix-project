@@ -43,7 +43,11 @@ from flopy4.mf6.utl.obs import Obs
 from .test_mf6_load_all_models import KNOWN_PASSING
 
 # cause -> models expected to fail the roundtrip
-XFAIL: dict[str, set[str]] = {}
+XFAIL: dict[str, set[str]] = {
+    "fixture has invalid OBS type CHD-FLOW (rejected by MF6)": {
+        "mf6/test/test106_tsnodata/alt_model",
+    },
+}
 
 MODELS = sorted(m for m in KNOWN_PASSING if not m.startswith("mf6/large/"))
 
@@ -639,7 +643,7 @@ def test_unquoted_number_like_names_load_as_written(tmp_path, rows):
     """A boundname, obsname or observation id that looks like a number
     (`1.50`, `1d0`) loads as written, unquoted. Real columns still read
     as numbers, D exponents too."""
-    sim, _ = _ghb_sim(tmp_path, [("a",), ("b",)], obs=[("1.50", "1.50")])
+    sim, _ = _ghb_sim(tmp_path, [("1.50",), ("b",)], obs=[("1.50", "1.50")])
     sim.write()
     ghb_file = next(tmp_path.glob("*.ghb"))
     text = ghb_file.read_text()

@@ -37,7 +37,7 @@ class Lak(Package):
     multi_package: ClassVar[bool] = True
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True),
+        "period": Header("integer", index=True, persistence="per_setting"),
     }
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
@@ -60,16 +60,6 @@ class Lak(Package):
         "volume": (("index",), ("string",)),
         "wetted-area": (("index", "index"), ("index", "string"), ("string",)),
         "withdrawal": (("index",), ("string",)),
-    }
-
-    key_sets: ClassVar[dict[str, str]] = {
-        "bound": "<=nlakeconn",
-        "mover_provider": "outlets.outletno",
-        "mover_receiver": "packagedata.ifno",
-    }
-    key_set_when: ClassVar[dict[str, str]] = {
-        "mover_provider": "mover",
-        "mover_receiver": "mover",
     }
 
     legacy_kwargs: ClassVar[dict[str, Legacy]] = {
@@ -103,7 +93,9 @@ class Lak(Package):
     @attrs.define
     class Tables(Item):
         ifno: int = integer(index=True, fk="packagedata.ifno")
-        laktab: Laktab = child(keyword="tab6", direction="in", default=attrs.NOTHING)
+        laktab: Laktab = child(
+            keyword="tab6", direction="in", hosts=(("feature", "ifno"),), default=attrs.NOTHING
+        )
 
     @attrs.define
     class Outlets(Item):
@@ -216,35 +208,41 @@ class Lak(Package):
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to specify aux variables",
     )
     boundnames: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     print_stage: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print calculated stages to listing file",
     )
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print calculated flows to listing file",
     )
     save_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="save lake flows to budget file",
     )
     stage_file: Optional[Path] = file(
@@ -254,6 +252,7 @@ class Lak(Package):
         optional=True,
         direction="out",
         keyword="stage",
+        option_label="directive",
     )
     budget_file: Optional[Path] = file(
         default=None,
@@ -262,6 +261,7 @@ class Lak(Package):
         optional=True,
         direction="out",
         keyword="budget",
+        option_label="directive",
     )
     budgetcsv_file: Optional[Path] = file(
         default=None,
@@ -270,6 +270,7 @@ class Lak(Package):
         optional=True,
         direction="out",
         keyword="budgetcsv",
+        option_label="directive",
     )
     package_convergence_file: Optional[Path] = file(
         default=None,
@@ -278,50 +279,64 @@ class Lak(Package):
         optional=True,
         direction="out",
         keyword="package_convergence",
+        option_label="directive",
     )
     ts: list[Ts] = child(
-        block="options", keyword="ts6", direction="in", default=attrs.Factory(list)
+        block="options",
+        keyword="ts6",
+        direction="in",
+        option_label="logical",
+        default=attrs.Factory(list),
     )
-    obs: Optional[Obs] = child(block="options", keyword="obs6", direction="in")
+    obs: Optional[Obs] = child(
+        block="options", keyword="obs6", direction="in", option_label="directive"
+    )
     mover: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
     )
     surfdep: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="surface depression depth",
     )
     implicit: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="solve lake stage in the groundwater flow matrix",
     )
     maximum_iterations: Optional[int] = integer(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="LAK Newton-Raphson iterations",
     )
     maximum_stage_change: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="stage closure tolerance",
     )
     time_conversion: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
+        option_label="layout",
         longname="time conversion factor",
     )
     length_conversion: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
+        option_label="layout",
         longname="length conversion factor",
     )
     nlakes: Optional[int] = integer(
@@ -349,7 +364,6 @@ class Lak(Package):
         default=None,
         block="connectiondata",
         tagged=False,
-        write_if_empty=True,
     )
     tables: Optional[list[Tables]] = list_(
         default=None,
@@ -367,7 +381,7 @@ class Lak(Package):
         default=None,
         repr=False,
         block="period",
-        fill_forward=True,
+        persistence="per_setting",
         tagged=False,
     )
 

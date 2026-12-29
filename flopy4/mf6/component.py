@@ -194,18 +194,28 @@ def _may_hold_children(cls: type) -> bool:
     return bool(_child_fields(cls))  # type: ignore[arg-type]  # lru_cache wants Hashable
 
 
-def _row_children(row: Any) -> "list[Component]":
-    """The children in a list's row (LAK's ``ifno TAB6 FILEIN <file>``),
-    including in its union arm (SFR's ``CROSS_SECTION TAB6 FILEIN``)."""
+def _row_children(row: Any, enclosing: Any = None) -> "list[Component]":
+    """The children in a list's row (LAK's ``ifno TAB6 FILEIN <file>``,
+    SSM's ``pname SPC6 FILEIN <file>``), including in its union arm (SFR's
+    ``CROSS_SECTION TAB6 FILEIN``). Populates any ``hosts``-backed
+    attributes on each child from sibling columns in the row or enclosing row."""
     if isinstance(row, Component):
         return []
+    row_fields = attrs.fields_dict(type(row)) if attrs.has(type(row)) else {}
     children = []
     for name, child in _child_fields(type(row)):  # type: ignore[arg-type]  # lru_cache wants Hashable
         value = getattr(row, name)
         if child:
-            children += [value] if isinstance(value, Component) else []
+            if isinstance(value, Component):
+                if hosts := row_fields[name].metadata.get("hosts"):
+                    for logical_attr, col_name in hosts:
+                        if hasattr(row, col_name):
+                            value.__dict__[logical_attr] = getattr(row, col_name)
+                        elif enclosing is not None and hasattr(enclosing, col_name):
+                            value.__dict__[logical_attr] = getattr(enclosing, col_name)
+                children.append(value)
         elif attrs.has(type(value)):
-            children += _row_children(value)
+            children += _row_children(value, enclosing=row)
     return children
 
 

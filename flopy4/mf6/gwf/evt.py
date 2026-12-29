@@ -21,15 +21,11 @@ class Evt(Package):
     multi_package: ClassVar[bool] = True
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True),
+        "period": Header("integer", index=True, persistence="replace", empty_clears=True),
     }
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
         "evt": (("cellid",), ("string",)),
-    }
-
-    key_sets: ClassVar[dict[str, str]] = {
-        "bound": "<=maxbound",
     }
 
     @attrs.define
@@ -58,6 +54,7 @@ class Evt(Package):
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="if cell is dry do not apply evapotranspiration to underlying cell",
     )
     auxiliary: Optional[NDArray[np.str_]] = array(
@@ -65,45 +62,58 @@ class Evt(Package):
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to specify aux variables",
     )
     auxmultname: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="name of auxiliary variable for multiplier",
     )
     boundnames: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print evapotranspiration rates to listing file",
     )
     save_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="save evapotranspiration rates to budget file",
     )
     ts: list[Ts] = child(
-        block="options", keyword="ts6", direction="in", default=attrs.Factory(list)
+        block="options",
+        keyword="ts6",
+        direction="in",
+        option_label="logical",
+        default=attrs.Factory(list),
     )
-    obs: Optional[Obs] = child(block="options", keyword="obs6", direction="in")
+    obs: Optional[Obs] = child(
+        block="options", keyword="obs6", direction="in", option_label="directive"
+    )
     surf_rate_specified: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="specify proportion of evapotranspiration rate at ET surface",
     )
     nseg: Optional[int] = integer(
@@ -115,7 +125,8 @@ class Evt(Package):
         default=None,
         repr=False,
         block="period",
-        fill_forward=True,
+        persistence="replace",
+        empty_clears=True,
         tagged=False,
     )
 

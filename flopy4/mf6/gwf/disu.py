@@ -38,12 +38,14 @@ class Disu(DisuMethods, DimsProviderMethods, Package):
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="model length units",
     )
     nogrb: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="do not write binary grid file",
     )
     grb_file: Optional[Path] = file(
@@ -53,41 +55,48 @@ class Disu(DisuMethods, DimsProviderMethods, Package):
         optional=True,
         direction="out",
         keyword="grb6",
+        option_label="directive",
     )
     xorigin: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="x-position origin of the model grid coordinate system",
     )
     yorigin: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="y-position origin of the model grid coordinate system",
     )
     angrot: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="rotation angle",
     )
     vertical_offset_tolerance: Optional[float] = double(
         default=0.0,
         block="options",
         optional=True,
+        option_label="directive",
         longname="vertical length dimension for top and bottom checking",
     )
     export_array_ascii: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="export array variables to layered ascii files.",
     )
     crs: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="CRS user input string",
     )
     nodes: Optional[int] = integer(

@@ -16,11 +16,13 @@ class Adv(Package):
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="advective scheme",
     )
     ats_percel: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="fractional cell distance used for time step calculation",
     )

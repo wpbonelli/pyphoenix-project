@@ -17,6 +17,7 @@ class Mip(Package):
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="export array variables to layered ascii files.",
     )
     porosity: FloatArrayLike = array(

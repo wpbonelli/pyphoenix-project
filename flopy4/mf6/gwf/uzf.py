@@ -34,7 +34,7 @@ class Uzf(Package):
     multi_package: ClassVar[bool] = True
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True),
+        "period": Header("integer", index=True, persistence="per_setting"),
     }
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
@@ -50,16 +50,6 @@ class Uzf(Package):
         "uzf-gwet": (("index",), ("string",)),
         "uzf-gwrch": (("index",), ("string",)),
         "water-content": (("index", "double"), ("string", "double")),
-    }
-
-    key_sets: ClassVar[dict[str, str]] = {
-        "bound": "packagedata.ifno",
-        "mover_provider": "packagedata.ifno",
-        "mover_receiver": "packagedata.ifno",
-    }
-    key_set_when: ClassVar[dict[str, str]] = {
-        "mover_provider": "mover",
-        "mover_receiver": "mover",
     }
 
     legacy_kwargs: ClassVar[dict[str, Legacy]] = {
@@ -101,35 +91,41 @@ class Uzf(Package):
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
+        option_label="logical",
         longname="keyword to specify aux variables",
     )
     auxmultname: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
+        option_label="logical",
         longname="name of auxiliary variable for multiplier",
     )
     boundnames: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print calculated flows to listing file",
     )
     save_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="save well flows to budget file",
     )
     wc_file: Optional[Path] = file(
@@ -139,6 +135,7 @@ class Uzf(Package):
         optional=True,
         direction="out",
         keyword="water_content",
+        option_label="directive",
     )
     budget_file: Optional[Path] = file(
         default=None,
@@ -147,6 +144,7 @@ class Uzf(Package):
         optional=True,
         direction="out",
         keyword="budget",
+        option_label="directive",
     )
     budgetcsv_file: Optional[Path] = file(
         default=None,
@@ -155,6 +153,7 @@ class Uzf(Package):
         optional=True,
         direction="out",
         keyword="budgetcsv",
+        option_label="directive",
     )
     package_convergence_file: Optional[Path] = file(
         default=None,
@@ -163,49 +162,63 @@ class Uzf(Package):
         optional=True,
         direction="out",
         keyword="package_convergence",
+        option_label="directive",
     )
     ts: list[Ts] = child(
-        block="options", keyword="ts6", direction="in", default=attrs.Factory(list)
+        block="options",
+        keyword="ts6",
+        direction="in",
+        option_label="logical",
+        default=attrs.Factory(list),
     )
-    obs: Optional[Obs] = child(block="options", keyword="obs6", direction="in")
+    obs: Optional[Obs] = child(
+        block="options", keyword="obs6", direction="in", option_label="directive"
+    )
     mover: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
     )
     simulate_et: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
     )
     linear_gwet: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="use linear evapotranspiration",
     )
     square_gwet: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="use square evapotranspiration",
     )
     simulate_gwseep: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="activate seepage",
     )
     unsat_etwc: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="use PET for theta greater than extwc",
     )
     unsat_etae: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="logical",
         longname="use root potential",
     )
     nuzfcells: Optional[int] = integer(
@@ -233,7 +246,7 @@ class Uzf(Package):
         default=None,
         repr=False,
         block="period",
-        fill_forward=True,
+        persistence="per_setting",
         tagged=False,
     )
 

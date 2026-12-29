@@ -3,7 +3,7 @@
 from typing import Any, Protocol, runtime_checkable
 
 import attrs
-from modflow_devtools.dfns import dim_value
+from modflow_devtools.spec.formats.mf6_files import dim_value
 
 from flopy4.spec import is_reference
 

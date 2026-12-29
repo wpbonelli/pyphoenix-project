@@ -59,30 +59,35 @@ class Olf(ModelMethods, Model):
         default=None,
         block="options",
         optional=True,
+        option_label="directive",
         longname="name of listing file",
     )
     print_input: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print input to listing file",
     )
     print_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="print calculated flows to listing file",
     )
     save_flows: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="save flows for all packages to budget file",
     )
     newtonoptions: Optional[Newtonoptions] = record(
         default=None,
         converter=Newtonoptions.convert,
         block="options",
+        option_label="logical",
     )
     disv1d: Optional[Disv1d] = child(block="packages", row=("ftype", "filename", "name"))
     dis2d: Optional[Dis2d] = child(block="packages", row=("ftype", "filename", "name"))

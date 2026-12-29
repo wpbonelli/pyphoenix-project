@@ -23,6 +23,7 @@ class Fmi(Package):
         default=False,
         block="options",
         optional=True,
+        option_label="directive",
         longname="save cell-by-cell flows to budget file",
     )
     packagedata: Optional[list[Packagedata]] = list_(

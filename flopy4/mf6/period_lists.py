@@ -40,7 +40,7 @@ import attrs
 import numpy as np
 import pandas as pd
 import xarray as xr
-from modflow_devtools.dfns.schema import split_bound
+from modflow_devtools.spec.formats.mf6_files import split_bound
 
 from flopy4.mf6._types import TimeSeriesRef
 from flopy4.mf6.constants import FILL_DNODATA, FILL_INT64, GRID_DIMS
