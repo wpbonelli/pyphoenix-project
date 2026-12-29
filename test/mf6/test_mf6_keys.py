@@ -565,7 +565,7 @@ def test_obs_layer2_checks(tmp_path):
 
 
 def test_evaluate_rules_simulation_k5_k8_k10(tmp_path):
-    """Full Layer 2 evaluation catches K5 option coherence, K8 co-occurrence, and K10 SFR cycles."""
+    """Full Layer 2 evaluation catches option coherence, co-occurrence, and SFR cycle errors."""
     from flopy4.mf6.gwf import Sfr
     from flopy4.mf6.rules import evaluate_rules
 

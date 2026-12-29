@@ -591,7 +591,7 @@ def populate_sqlite(
     logical : LogicalSpec
         Layer 1 logical specification (for role key extraction).
     include_cells : bool, optional
-        If True, also populate per-cell ``grid_cell`` rows for K10 geometry
+        If True, also populate per-cell ``grid_cell`` rows for structural geometry
         checks. Defaults to False so validation avoids materializing large arrays.
     """
     from flopy4.mf6.exchange import Exchange
@@ -668,7 +668,7 @@ def evaluate_rules(
         Specific violation predicate names to evaluate. When omitted, evaluates
         all error and warning views in ``constraints.dl``.
     include_cells : bool, optional
-        If True, populate per-cell ``grid_cell`` tables for K10 elevation checks.
+        If True, populate per-cell ``grid_cell`` tables for structural elevation checks.
 
     Returns
     -------
