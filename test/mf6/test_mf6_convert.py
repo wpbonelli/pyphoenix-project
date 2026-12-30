@@ -326,3 +326,14 @@ def test_tier_e_logical_diff():
     gwf_b.wel[0].mover = False
     diffs = logical_diff(gwf_a, gwf_b)
     assert any("mover" in d for d in diffs)
+
+
+def test_logical_diff_reports_layout_options_that_change_values():
+    """The same K22 values mean different things with and without K22OVERK."""
+    gwf_a, gwf_b = _gwf(), _gwf()
+    Npf(parent=gwf_a, k=10.0, k22=0.1, k22overk=True)
+    Npf(parent=gwf_b, k=10.0, k22=0.1, k22overk=False)
+
+    diffs = logical_diff(gwf_a, gwf_b)
+    assert len(diffs) == 1
+    assert "k22overk" in diffs[0]

@@ -2,8 +2,8 @@
 
 Uses Layer 1 option classifications (``logical``, ``mixed``, ``layout``,
 ``directive``) so cross-engine comparisons (for example, FloPy 3 vs. FloPy 4
-workspaces) require logical options and data to match while ignoring layout and
-output-directive differences.
+workspaces) require logical options and data to match while ignoring output
+directives and layout options that don't change what stored values mean.
 """
 
 from __future__ import annotations
@@ -31,19 +31,22 @@ _IGNORED_FIELDS = frozenset(
 
 
 @cache
-def _option_labels() -> dict[str, str]:
-    return {name: spec.label for name, spec in load_logical().options.options.items()}
+def _logical_spec():
+    return load_logical()
 
 
-def is_logical_option(field: attrs.Attribute) -> bool:
-    """Return True if an option field affects logical model behavior.
+def is_logical_option(field: attrs.Attribute, component_name: str) -> bool:
+    """Return True if an option must match for two components to be equivalent.
 
-    Checks generated ``option_label`` metadata first, falling back to Layer 1's
-    ``logical/options.toml`` catalog. Options labelled ``"layout"`` or
-    ``"directive"`` return False; ``"logical"`` and ``"mixed"`` return True.
+    Options labelled ``"directive"`` never need to match. Options labelled
+    ``"layout"`` need to match only if they change what other stored values mean,
+    as ``K22OVERK`` does for ``K22``. The logical spec gives those a ``stage``.
     """
-    label = field.metadata.get("option_label") or _option_labels().get(field.name)
-    return label not in ("layout", "directive")
+    spec = _logical_spec().option(component_name, field.name)
+    label = spec.label if spec is not None else field.metadata.get("option_label")
+    if label == "layout":
+        return spec is not None and spec.stage != "none"
+    return label != "directive"
 
 
 def _materialize(value: Any) -> Any:
@@ -159,7 +162,7 @@ def _diff_components(
     for f in attrs.fields(type(a)):  # type: ignore[arg-type]
         if f.name in _IGNORED_FIELDS or f.name == "name":
             continue
-        if f.metadata.get("block") == "options" and not is_logical_option(f):
+        if f.metadata.get("block") == "options" and not is_logical_option(f, a.dfn_name):
             continue
         if f.metadata.get("child"):
             continue
@@ -174,7 +177,7 @@ def _diff_components(
         for f in attrs.fields(type(comp)):  # type: ignore[arg-type]
             if not f.metadata.get("child"):
                 continue
-            if f.metadata.get("block") == "options" and not is_logical_option(f):
+            if f.metadata.get("block") == "options" and not is_logical_option(f, comp.dfn_name):
                 continue
             val = getattr(comp, f.name, None)
             if val is None:
@@ -202,9 +205,9 @@ def logical_diff(
 ) -> list[str]:
     """Return logical differences between two MF6 component trees.
 
-    Ignores layout and output-directive options (classified by Layer 1
-    ``logical/options.toml``), filenames, array control-record encodings, and
-    string casing. Requires logical options, dimensions, arrays (within float
+    Ignores output directives and layout options that don't affect the meaning of
+    stored values (classified by the logical spec), filenames, array control-record
+    encodings, and string casing. Requires logical options, dimensions, arrays (within float
     tolerances), and list data to match.
 
     Parameters
