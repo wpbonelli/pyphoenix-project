@@ -40,12 +40,13 @@ def is_logical_option(field: attrs.Attribute, component_name: str) -> bool:
 
     Options labelled ``"directive"`` never need to match. Options labelled
     ``"layout"`` need to match only if they change what other stored values mean,
-    as ``K22OVERK`` does for ``K22``. The logical spec gives those a ``stage``.
+    as ``K22OVERK`` does for ``K22``. The logical spec marks those options with
+    ``affects_values``.
     """
     spec = _logical_spec().option(component_name, field.name)
     label = spec.label if spec is not None else field.metadata.get("option_label")
     if label == "layout":
-        return spec is not None and spec.stage != "none"
+        return spec is not None and spec.affects_values
     return label != "directive"
 
 
