@@ -1,26 +1,20 @@
+from __future__ import annotations
+
 from os import PathLike
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-import jinja2
-from modflow_devtools.spec import (
-    Array,
-    Block,
-    Component,
-    ComponentBase,
-    Double,
-    InputField,
-    Keyword,
-    List,
-    Record,
-    Union,
-    convert_component,
-)
-
-from flopy4.mf6.codec.reader.grammar import filters
 from flopy4.mf6.codec.reader.grammar.names import rule_name, to_rule_name
+
+if TYPE_CHECKING:
+    from modflow_devtools.spec import Block, Component, InputField
 
 
 def _get_env():
+    import jinja2
+
+    from flopy4.mf6.codec.reader.grammar import filters
+
     loader = jinja2.PackageLoader("flopy4", "mf6/codec/reader/grammar/templates/")
     env = jinja2.Environment(
         loader=loader,
@@ -40,6 +34,10 @@ def _get_env():
 
 def _field_tag(field: InputField) -> str:
     """The kind tag of a block field's rule (see grammar.names)."""
+    from modflow_devtools.spec import Keyword, Record, Union
+
+    from flopy4.mf6.codec.reader.grammar import filters
+
     if filters.is_dynamically_named_array(field):
         return "val"
     if isinstance(field, Record) and field.children is not None:
@@ -53,6 +51,10 @@ def _field_tag(field: InputField) -> str:
 
 def _to_context(blocks: dict[str, Block]) -> tuple[list[dict], dict[str, object]]:
     """Build block and field context"""
+    from modflow_devtools.spec import Array, Double, List, Record, Union
+
+    from flopy4.mf6.codec.reader.grammar import filters
+
     all_blocks = []
     all_fields = {}
 
@@ -126,6 +128,8 @@ def _to_context(blocks: dict[str, Block]) -> tuple[list[dict], dict[str, object]
 
 def make_grammar(component: Component, outdir: PathLike):
     """Generate a Lark grammar file for a single component."""
+    from modflow_devtools.spec import ComponentBase, convert_component
+
     if not isinstance(component, ComponentBase):
         component = convert_component(component)  # type: ignore[arg-type]
     outdir = Path(outdir).expanduser().resolve().absolute()

@@ -10,7 +10,7 @@ import attrs
 import numpy as np
 import pandas as pd
 import xarray as xr
-from modflow_devtools.spec import dim_input, dim_value, split_bound
+from modflow_devtools.dims import dim_input, dim_value, split_bound
 from pandas.api.types import is_scalar
 
 from flopy4.mf6 import period_lists
