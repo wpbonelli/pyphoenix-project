@@ -306,7 +306,6 @@
     "name": "rch-1",
     "print_flows": true,
     "print_input": true,
-    "readasarrays": true,
     "recharge": {
       "0": {
         "__type__": "TimeArraySeriesRef",

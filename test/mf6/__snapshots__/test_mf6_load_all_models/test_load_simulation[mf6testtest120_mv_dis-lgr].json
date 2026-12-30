@@ -176,7 +176,6 @@
     "name": "rcha",
     "print_flows": false,
     "print_input": false,
-    "readasarrays": true,
     "recharge": {
       "0": "float64[1] 239111f0a266ccb2"
     },
@@ -455,7 +454,6 @@
     "name": "rcha",
     "print_flows": false,
     "print_input": false,
-    "readasarrays": true,
     "recharge": {
       "0": "float64[1] 239111f0a266ccb2"
     },

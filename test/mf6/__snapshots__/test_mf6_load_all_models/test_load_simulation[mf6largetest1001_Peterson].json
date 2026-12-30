@@ -206,7 +206,6 @@
     "rate": {
       "0": "float64[449175] f312779f70a26785"
     },
-    "readasarrays": true,
     "save_flows": true,
     "surface": {
       "0": "float64[449175] 3cd6dd329170c88f"
@@ -350,7 +349,6 @@
     "name": "rch-1",
     "print_flows": false,
     "print_input": false,
-    "readasarrays": true,
     "recharge": {
       "0": "float64[449175] bbb38d02fd72d280"
     },

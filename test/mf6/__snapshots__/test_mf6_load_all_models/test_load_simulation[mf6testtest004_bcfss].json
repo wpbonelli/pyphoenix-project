@@ -192,7 +192,6 @@
     "name": "rch-1",
     "print_flows": false,
     "print_input": false,
-    "readasarrays": true,
     "recharge": {
       "0": "float64[1] 0c314692660b8639"
     },

@@ -150,7 +150,6 @@
     "rate": {
       "0": "float64[1] 0cc3357cd27c4d69"
     },
-    "readasarrays": true,
     "save_flows": false,
     "surface": {
       "0": "float64[289] f59e648a6ac0568b"
@@ -253,6 +252,7 @@
       "nodes": 1445,
       "nrow": 17
     },
+    "feature": 0,
     "filename": "lakeex1b_table.ref",
     "name": "laktab-1",
     "ncol": 3,
@@ -359,7 +359,6 @@
     "name": "rch-1",
     "print_flows": false,
     "print_input": false,
-    "readasarrays": true,
     "recharge": {
       "0": "float64[1] a6798a329bcdf286"
     },

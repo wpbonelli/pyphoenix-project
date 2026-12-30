@@ -199,6 +199,7 @@
       "nodes": 5000,
       "nrow": 40
     },
+    "feature": 0,
     "filename": "lak.table.ref",
     "name": "laktab-1",
     "ncol": 3,
@@ -347,7 +348,6 @@
     "name": "rch-1",
     "print_flows": false,
     "print_input": false,
-    "readasarrays": true,
     "recharge": {
       "0": "float64[1] 239111f0a266ccb2"
     },

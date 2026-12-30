@@ -148,6 +148,7 @@
     },
     "effective_stress_lag": false,
     "elastic_inelastic_smoothing": false,
+    "export_array_netcdf": false,
     "filename": "holly.csub",
     "gammaw": "62.4",
     "head_based": false,

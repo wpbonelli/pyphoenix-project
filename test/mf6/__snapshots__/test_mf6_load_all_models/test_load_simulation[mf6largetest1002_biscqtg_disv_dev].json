@@ -133,7 +133,6 @@
     "print_flows": false,
     "print_input": false,
     "rate": "3690 chars c757a62f44f5cc32",
-    "readasarrays": true,
     "save_flows": true,
     "surface": {
       "0": "float64[106257] 1ff07629fe3cb439"
@@ -256,7 +255,6 @@
     "name": "rch-1",
     "print_flows": false,
     "print_input": false,
-    "readasarrays": true,
     "recharge": "3690 chars 32be3aa6e53a2ebf",
     "save_flows": true,
     "tas": []

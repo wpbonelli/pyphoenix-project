@@ -67,6 +67,7 @@
     },
     "effective_stress_lag": false,
     "elastic_inelastic_smoothing": false,
+    "export_array_netcdf": false,
     "filename": "fig4_base.csub",
     "gammaw": "9806.65",
     "head_based": false,

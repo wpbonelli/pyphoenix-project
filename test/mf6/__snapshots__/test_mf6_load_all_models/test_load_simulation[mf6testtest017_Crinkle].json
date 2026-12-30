@@ -247,7 +247,6 @@
     "name": "rch-1",
     "print_flows": false,
     "print_input": false,
-    "readasarrays": true,
     "recharge": "390 chars 2b1b9842cafefe82",
     "save_flows": true,
     "tas": []

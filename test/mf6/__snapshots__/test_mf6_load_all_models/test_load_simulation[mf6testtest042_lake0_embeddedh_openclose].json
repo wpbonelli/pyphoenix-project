@@ -301,6 +301,7 @@
       "nodes": 25,
       "nrow": 5
     },
+    "feature": 0,
     "filename": "l1_table.ref",
     "name": "laktab-1",
     "ncol": 4,
@@ -324,6 +325,7 @@
       "nodes": 25,
       "nrow": 5
     },
+    "feature": 1,
     "filename": "l2_table.ref",
     "name": "laktab-2",
     "ncol": 5,
@@ -347,6 +349,7 @@
       "nodes": 25,
       "nrow": 5
     },
+    "feature": 2,
     "filename": "l3_table.ref",
     "name": "laktab-3",
     "ncol": 5,
