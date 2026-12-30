@@ -36,6 +36,7 @@ class Sto(Package):
         block="options",
         optional=True,
         option_label="layout",
+        affects_values=True,
         longname="keyword to indicate SS is read as storage coefficient",
     )
     ss_confined_only: bool = keyword(

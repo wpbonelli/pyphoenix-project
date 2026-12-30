@@ -86,15 +86,13 @@ def cli_main() -> None:
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
 
-    from modflow_devtools.dfns import LocalDfnRegistry
-    from modflow_devtools.spec.formats.mf6_files import convert_dfns
+    from modflow_devtools.spec import LocalSpecRegistry
 
-    registry = LocalDfnRegistry(path=Path(args.dfndir))
-    dfns = convert_dfns(registry.spec(schema_version="2.0.0.dev3")).components
+    spec = LocalSpecRegistry(path=Path(args.dfndir)).spec()
 
     try:
         make(
-            dfns=dfns,
+            dfns=spec.components,
             outdir=args.outdir,
             developmode=args.developmode,
             makedirs=args.makedirs,

@@ -22,7 +22,7 @@ from pathlib import Path
 import attrs
 import numpy as np
 import pytest
-from modflow_devtools.spec.formats.mf6_files import (
+from modflow_devtools.spec import (
     Array,
     Double,
     Integer,
@@ -254,7 +254,7 @@ class TestFilters:
 
     def test_is_generatable_file_record(self):
         """A record with a filein/fileout child is generatable as a path."""
-        from modflow_devtools.spec.formats.mf6_files import File
+        from modflow_devtools.spec import File
 
         f = Record(
             name="my_filerecord",
@@ -1186,7 +1186,7 @@ def test_list_block_dim_and_default(tmp_path, all_dfns):
 def test_list_col_dim_only_from_shape(all_dfns):
     """A list links to a dimension only through its shape, with any bound
     operator stripped; a shapeless list isn't linked to a lone dimension."""
-    from modflow_devtools.spec.formats.mf6_files import List as ListField
+    from modflow_devtools.spec import List as ListField
 
     from flopy4.mf6.utils.codegen.filters import list_col_dim
 
@@ -1257,7 +1257,7 @@ def test_tagged_file_list_is_child_list(tmp_path, all_dfns, name, field, cls, ke
     text = "".join(spec.outpath.read_text().split())
     assert (
         f'{field}:list[{cls}]=child(block="options",keyword="{keyword}",direction="in",'
-        'option_label="logical",default=attrs.Factory(list)'
+        'option_label="logical",affects_values=True,default=attrs.Factory(list)'
     ) in text
 
 
@@ -1277,8 +1277,8 @@ def test_tagged_record_list_roundtrip(tmp_path, monkeypatch):
     """A tagged list of (non-file) records is a repeatable list[RecordClass]
     field: generated, loaded one element per line, and written back one line
     per element. No real DFN has one yet, so a synthetic one."""
-    from modflow_devtools.spec.formats.mf6_files import Block, Package
-    from modflow_devtools.spec.formats.mf6_files import List as ListField
+    from modflow_devtools.spec import Block, Package
+    from modflow_devtools.spec import List as ListField
 
     from flopy4.mf6.codec.reader import loads
     from flopy4.mf6.codec.writer import dumps
@@ -1291,10 +1291,11 @@ def test_tagged_record_list_roundtrip(tmp_path, monkeypatch):
             "options": Block(
                 name="options",
                 fields={
-                    "print_input": Keyword(name="print_input", optional=True),
+                    "print_input": Keyword(name="print_input", optional=True, label="directive"),
                     "scalerecord": ListField(
                         name="scalerecord",
                         optional=True,
+                        label="logical",
                         item=Record(
                             name="scalerecord",
                             fields={
@@ -1326,8 +1327,8 @@ def test_union_list_outside_period_roundtrip(tmp_path, monkeypatch):
     """A list of unions gets the same arm classes and keyword dispatch in
     any block, not just the period block. No real DFN has one outside the
     period block yet, so a synthetic one."""
-    from modflow_devtools.spec.formats.mf6_files import Block, Package
-    from modflow_devtools.spec.formats.mf6_files import List as ListField
+    from modflow_devtools.spec import Block, Package
+    from modflow_devtools.spec import List as ListField
 
     from flopy4.mf6.codec.reader import loads
     from flopy4.mf6.codec.writer import dumps
@@ -1349,10 +1350,11 @@ def test_union_list_outside_period_roundtrip(tmp_path, monkeypatch):
             "options": Block(
                 name="options",
                 fields={
-                    "print_input": Keyword(name="print_input", optional=True),
+                    "print_input": Keyword(name="print_input", optional=True, label="directive"),
                     "settings": ListField(
                         name="settings",
                         optional=True,
+                        label="logical",
                         item=Union(
                             name="setting",
                             arms={"raterecord": arm("rate"), "stagerecord": arm("stage")},

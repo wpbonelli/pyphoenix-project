@@ -40,6 +40,7 @@ class Ims(Solution):
         block="options",
         optional=True,
         option_label="layout",
+        affects_values=True,
         longname="solver complexity",
     )
     csv_outer_output_file: Optional[Path] = file(

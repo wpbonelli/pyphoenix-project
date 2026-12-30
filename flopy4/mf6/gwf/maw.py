@@ -13,6 +13,7 @@ from flopy4.mf6.legacy import Legacy
 from flopy4.mf6.package import Package
 from flopy4.mf6.spec import (
     Header,
+    Role,
     array,
     cellid_,
     child,
@@ -34,6 +35,12 @@ class Maw(Package):
     ftype: ClassVar[str] = "MAW6"
 
     multi_package: ClassVar[bool] = True
+
+    roles: ClassVar[dict[str, Role]] = {
+        "bound": Role(bound="ngwfnodes"),
+        "mover_provider": Role(path="packagedata.ifno", when="mover"),
+        "mover_receiver": Role(path="packagedata.ifno", when="mover"),
+    }
 
     headers: ClassVar[dict[str, Header]] = {
         "period": Header("integer", index=True, persistence="per_setting"),
@@ -275,6 +282,7 @@ class Maw(Package):
         keyword="ts6",
         direction="in",
         option_label="logical",
+        affects_values=True,
         default=attrs.Factory(list),
     )
     obs: Optional[Obs] = child(

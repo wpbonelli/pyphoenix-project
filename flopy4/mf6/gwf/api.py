@@ -4,7 +4,7 @@ from typing import ClassVar, Optional
 import attrs
 
 from flopy4.mf6.package import Package
-from flopy4.mf6.spec import child, integer, keyword
+from flopy4.mf6.spec import Role, child, integer, keyword
 from flopy4.mf6.utl.obs import Obs
 
 
@@ -14,6 +14,11 @@ class Api(Package):
     ftype: ClassVar[str] = "API6"
 
     multi_package: ClassVar[bool] = True
+
+    roles: ClassVar[dict[str, Role]] = {
+        "bound": Role(bound="maxbound"),
+        "mover_provider": Role(bound="maxbound", when="mover"),
+    }
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
         "api": (("cellid",), ("string",)),

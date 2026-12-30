@@ -197,6 +197,7 @@ class Lkt(Package):
         keyword="ts6",
         direction="in",
         option_label="logical",
+        affects_values=True,
         default=attrs.Factory(list),
     )
     obs: Optional[Obs] = child(

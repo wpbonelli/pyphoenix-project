@@ -13,6 +13,7 @@ from flopy4.mf6.legacy import Legacy
 from flopy4.mf6.package import Package
 from flopy4.mf6.spec import (
     Header,
+    Role,
     array,
     cellid_,
     child,
@@ -35,6 +36,12 @@ class Lak(Package):
     ftype: ClassVar[str] = "LAK6"
 
     multi_package: ClassVar[bool] = True
+
+    roles: ClassVar[dict[str, Role]] = {
+        "bound": Role(bound="nlakeconn"),
+        "mover_provider": Role(path="outlets.outletno", when="mover"),
+        "mover_receiver": Role(path="packagedata.ifno", when="mover"),
+    }
 
     headers: ClassVar[dict[str, Header]] = {
         "period": Header("integer", index=True, persistence="per_setting"),
@@ -286,6 +293,7 @@ class Lak(Package):
         keyword="ts6",
         direction="in",
         option_label="logical",
+        affects_values=True,
         default=attrs.Factory(list),
     )
     obs: Optional[Obs] = child(
@@ -330,6 +338,7 @@ class Lak(Package):
         block="options",
         optional=True,
         option_label="layout",
+        affects_values=True,
         longname="time conversion factor",
     )
     length_conversion: Optional[float] = double(
@@ -337,6 +346,7 @@ class Lak(Package):
         block="options",
         optional=True,
         option_label="layout",
+        affects_values=True,
         longname="length conversion factor",
     )
     nlakes: Optional[int] = integer(

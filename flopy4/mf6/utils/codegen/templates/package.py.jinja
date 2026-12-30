@@ -28,9 +28,23 @@ class {{ spec.class_name }}({% for m in spec.mixins %}{{ m }}, {% endfor %}{{ sp
 {% if spec.ftype %}
     ftype: ClassVar[str] = "{{ spec.ftype }}"
 {% endif %}
+{% if spec.solution_type %}
+    solution_type: ClassVar[str] = "{{ spec.solution_type }}"
+{% endif %}
+{% if spec.discretizations %}
+    discretizations: ClassVar[tuple[str, ...]] = {{ spec.discretizations | tuple_repr }}
+{% endif %}
 
 {% if spec.multi %}
     multi_package: ClassVar[bool] = True
+
+{% endif %}
+{% if spec.roles %}
+    roles: ClassVar[dict[str, Role]] = {
+{% for name, role in spec.roles.items() %}
+        "{{ name }}": {{ role }},
+{% endfor %}
+    }
 
 {% endif %}
 {% if spec.shared_dims %}

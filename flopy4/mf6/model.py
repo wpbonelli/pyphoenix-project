@@ -1,5 +1,6 @@
 from abc import ABC
 from pathlib import Path
+from typing import ClassVar
 
 import attrs
 
@@ -9,6 +10,9 @@ from flopy4.utils import to_path
 
 @attrs.define(kw_only=True, slots=False)
 class Model(WorkspaceComponent, ABC):
+    solution_type: ClassVar[str] = ""
+    discretizations: ClassVar[tuple[str, ...]] = ()
+
     @property  # type: ignore[override]
     def workspace(self) -> Path:
         """The simulation's workspace, or the model's own if it has no

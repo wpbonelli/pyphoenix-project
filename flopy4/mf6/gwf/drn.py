@@ -8,7 +8,7 @@ from numpy.typing import NDArray
 from flopy4.mf6._types import TimeSeriesRef, to_array
 from flopy4.mf6.item import Item
 from flopy4.mf6.package import Package
-from flopy4.mf6.spec import Header, array, cellid_, child, double, keyword, list_, string
+from flopy4.mf6.spec import Header, Role, array, cellid_, child, double, keyword, list_, string
 from flopy4.mf6.utl.obs import Obs
 from flopy4.mf6.utl.ts import Ts
 
@@ -19,6 +19,11 @@ class Drn(Package):
     ftype: ClassVar[str] = "DRN6"
 
     multi_package: ClassVar[bool] = True
+
+    roles: ClassVar[dict[str, Role]] = {
+        "bound": Role(bound="maxbound"),
+        "mover_provider": Role(bound="maxbound", when="mover"),
+    }
 
     headers: ClassVar[dict[str, Header]] = {
         "period": Header("integer", index=True, persistence="replace", empty_clears=True),
@@ -54,6 +59,7 @@ class Drn(Package):
         block="options",
         optional=True,
         option_label="logical",
+        affects_values=True,
         longname="name of auxiliary variable for multiplier",
     )
     auxdepthname: Optional[str] = string(
@@ -61,6 +67,7 @@ class Drn(Package):
         block="options",
         optional=True,
         option_label="logical",
+        affects_values=True,
         longname="name of auxiliary variable for drainage depth",
     )
     boundnames: bool = keyword(
@@ -95,6 +102,7 @@ class Drn(Package):
         keyword="ts6",
         direction="in",
         option_label="logical",
+        affects_values=True,
         default=attrs.Factory(list),
     )
     obs: Optional[Obs] = child(

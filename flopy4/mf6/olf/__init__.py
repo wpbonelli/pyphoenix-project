@@ -44,6 +44,8 @@ __all__ = [
 class Olf(ModelMethods, Model):
     dfn_name: ClassVar[str] = "olf-nam"
     ftype: ClassVar[str] = "OLF6"
+    solution_type: ClassVar[str] = "sln-ims"
+    discretizations: ClassVar[tuple[str, ...]] = ("olf-dis2d", "olf-disv1d", "olf-disv2d")
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
         "flow-ja-face": (("cellid", "cellid"),),

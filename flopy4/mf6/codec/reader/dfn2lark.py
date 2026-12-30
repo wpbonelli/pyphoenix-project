@@ -5,7 +5,7 @@ import sys
 from os import PathLike
 from pathlib import Path
 
-from modflow_devtools.spec.formats.mf6_files import Component, convert_dfns
+from modflow_devtools.spec import Component, convert_dfns
 
 from flopy4.mf6.codec.reader.grammar import make_grammars
 

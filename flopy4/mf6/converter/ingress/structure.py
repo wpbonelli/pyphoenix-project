@@ -8,7 +8,7 @@ from typing import Any, cast, get_args, get_origin
 import attrs
 import numpy as np
 import numpy.typing as npt
-from modflow_devtools.spec.formats.mf6_files import dim_value
+from modflow_devtools.spec import dim_value
 
 from flopy4.dimensions import DimensionProvider
 from flopy4.mf6._types import TimeArraySeriesRef

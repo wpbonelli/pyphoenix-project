@@ -84,6 +84,8 @@ __all__ = [
 class Gwf(GwfMethods, ModelMethods, Model):
     dfn_name: ClassVar[str] = "gwf-nam"
     ftype: ClassVar[str] = "GWF6"
+    solution_type: ClassVar[str] = "sln-ims"
+    discretizations: ClassVar[tuple[str, ...]] = ("gwf-dis", "gwf-disv", "gwf-disu")
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
         "drawdown": (("cellid",),),

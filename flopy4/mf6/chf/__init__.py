@@ -42,6 +42,8 @@ __all__ = [
 class Chf(ModelMethods, Model):
     dfn_name: ClassVar[str] = "chf-nam"
     ftype: ClassVar[str] = "CHF6"
+    solution_type: ClassVar[str] = "sln-ims"
+    discretizations: ClassVar[tuple[str, ...]] = ("chf-disv1d",)
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
         "flow-ja-face": (("cellid", "cellid"),),

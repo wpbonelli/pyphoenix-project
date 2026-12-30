@@ -514,7 +514,9 @@ def sync(
 
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", message=".*modflow_devtools.dfns.*experimental.*")
-        from modflow_devtools.dfns import LocalDfnRegistry, RemoteDfnRegistry
+        warnings.filterwarnings("ignore", message=".*modflow_devtools.spec.*experimental.*")
+        from modflow_devtools.dfns import RemoteDfnRegistry
+        from modflow_devtools.spec import LocalSpecRegistry, convert_dfns
 
     from flopy4.mf6.utils.codegen.make import make_modules, make_package_inits
 
@@ -528,6 +530,8 @@ def sync(
         # not a release ID.
         if isinstance(source, PathLike) or ("/" in str(source) and "@" not in str(source)):
             raise FileNotFoundError(f"DFN directory not found: {path}")
+    local_spec_registry = None
+    remote_dfn_registry = None
     if path is not None and path.is_dir():
         if install:
             raise ValueError("Can't install a binary for local DFNs; install one separately.")
@@ -535,7 +539,7 @@ def sync(
             print(f"Generating flopy4.mf6 from local DFNs: {path}")
         if not any(path.glob("*.dfn")) and not any(path.glob("*.toml")):
             raise SyncError(f"No .dfn or .toml files in {path}")
-        registry = LocalDfnRegistry(path=path)
+        local_spec_registry = LocalSpecRegistry(path=path)
         source = str(path)
         version = mf6_version or _local_mf6_version(path)
         commit = _local_commit(path)
@@ -549,21 +553,21 @@ def sync(
             raise ValueError(
                 f"source must be 'owner/repo@ref', a ref, or a local directory; got: {release_id!r}"
             )
-        registry = RemoteDfnRegistry(release_id=release_id)
+        remote_dfn_registry = RemoteDfnRegistry(release_id=release_id)
         owner_repo, ref = release_id.split("@", 1)
         if ref == "latest":
             # "latest" isn't a git ref: pin the release it points to.
-            tag = registry.latest_tag()
+            tag = remote_dfn_registry.latest_tag()
             if not tag or tag == "latest":
                 raise SyncError(f"Couldn't resolve the latest release of {owner_repo}.")
             release_id = f"{owner_repo}@{tag}"
-            registry = RemoteDfnRegistry(release_id=release_id)
+            remote_dfn_registry = RemoteDfnRegistry(release_id=release_id)
         source = release_id
-        version = mf6_version or registry.latest_tag() or "unknown"
+        version = mf6_version or remote_dfn_registry.latest_tag() or "unknown"
         # Branch refs are mutable: always re-fetch unless the version is a
         # pinned semver tag (first char is a digit).
         is_branch = not version[0].isdigit()
-        _populate_remote_cache(registry, release_id, force=force or is_branch)
+        _populate_remote_cache(remote_dfn_registry, release_id, force=force or is_branch)
         commit = _remote_commit(release_id)
 
     if version == "unknown":
@@ -586,11 +590,14 @@ def sync(
                 stacklevel=2,
             )
 
-    from modflow_devtools.spec.formats.mf6_files import convert_dfns
-
     from flopy4.mf6.utils.codegen.dfn2py import _SKIP, check_mixins
 
-    dfns = convert_dfns(registry.spec(schema_version=_DFN_SCHEMA_VERSION)).components
+    if local_spec_registry is not None:
+        spec = local_spec_registry.spec()
+    else:
+        assert remote_dfn_registry is not None
+        spec = convert_dfns(remote_dfn_registry.spec(schema_version=_DFN_SCHEMA_VERSION))
+    dfns = spec.components
     check_mixins(dfns)
     outdir.mkdir(parents=True, exist_ok=True)
 

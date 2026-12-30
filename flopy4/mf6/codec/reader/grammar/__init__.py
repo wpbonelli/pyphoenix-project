@@ -2,7 +2,7 @@ from os import PathLike
 from pathlib import Path
 
 import jinja2
-from modflow_devtools.spec.formats.mf6_files import (
+from modflow_devtools.spec import (
     Array,
     Block,
     Component,

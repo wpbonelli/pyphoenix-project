@@ -30,6 +30,7 @@ class Dfw(Package):
         block="options",
         optional=True,
         option_label="layout",
+        affects_values=True,
         longname="length conversion factor",
     )
     time_conversion: Optional[float] = double(
@@ -37,6 +38,7 @@ class Dfw(Package):
         block="options",
         optional=True,
         option_label="layout",
+        affects_values=True,
         longname="time conversion factor",
     )
     save_flows: bool = keyword(

@@ -1,23 +1,22 @@
 """Logical equivalence comparison for MF6 components (Tier E normalization).
 
-Uses Layer 1 option classifications (``logical``, ``mixed``, ``layout``,
-``directive``) so cross-engine comparisons (for example, FloPy 3 vs. FloPy 4
-workspaces) require logical options and data to match while ignoring output
-directives and layout options that don't change what stored values mean.
+Uses option classifications (``logical``, ``mixed``, ``layout``, ``directive``)
+recorded on generated field metadata so cross-engine comparisons (for example,
+FloPy 3 vs. FloPy 4 workspaces) require logical options and data to match while
+ignoring output directives and layout options that don't change what stored
+values mean.
 """
 
 from __future__ import annotations
 
 import math
 from collections.abc import Mapping
-from functools import cache
 from pathlib import Path
 from typing import Any
 
 import attrs
 import numpy as np
 import xarray as xr
-from modflow_devtools.spec import load_logical
 
 from flopy4.mf6.component import Component
 from flopy4.mf6.item_table import ItemTable
@@ -30,23 +29,17 @@ _IGNORED_FIELDS = frozenset(
 )
 
 
-@cache
-def _logical_spec():
-    return load_logical()
-
-
-def is_logical_option(field: attrs.Attribute, component_name: str) -> bool:
+def is_logical_option(field: attrs.Attribute, component_name: str = "") -> bool:
     """Return True if an option must match for two components to be equivalent.
 
     Options labelled ``"directive"`` never need to match. Options labelled
     ``"layout"`` need to match only if they change what other stored values mean,
-    as ``K22OVERK`` does for ``K22``. The logical spec marks those options with
-    ``affects_values``.
+    as ``K22OVERK`` does for ``K22``. Generated option fields carry
+    ``option_label`` and ``affects_values`` in field metadata.
     """
-    spec = _logical_spec().option(component_name, field.name)
-    label = spec.label if spec is not None else field.metadata.get("option_label")
+    label = field.metadata.get("option_label")
     if label == "layout":
-        return spec is not None and spec.affects_values
+        return bool(field.metadata.get("affects_values"))
     return label != "directive"
 
 

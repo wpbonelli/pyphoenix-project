@@ -52,6 +52,8 @@ __all__ = [
 class Gwe(ModelMethods, Model):
     dfn_name: ClassVar[str] = "gwe-nam"
     ftype: ClassVar[str] = "GWE6"
+    solution_type: ClassVar[str] = "sln-ims"
+    discretizations: ClassVar[tuple[str, ...]] = ("gwe-dis", "gwe-disv", "gwe-disu")
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
         "flow-ja-face": (("cellid", "cellid"),),

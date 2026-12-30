@@ -16,17 +16,17 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
-from functools import cache
 from typing import Any, Literal
 
 import attrs
 import numpy as np
-from modflow_devtools.spec.logical import LogicalSpec, load_logical
 
-from flopy4.mf6.component import Component
+from flopy4.mf6.component import Component, get_fnames
 from flopy4.mf6.item import item_list_type
 from flopy4.mf6.item_table import ItemTable
 from flopy4.mf6.lazy_list import LazyTable
+from flopy4.mf6.model import Model
+from flopy4.mf6.spec import Role
 from flopy4.spec import reference_names
 
 Rule = Callable[[Component], Iterator[str]]
@@ -71,11 +71,6 @@ _OBS_KINDS = {
 # ---------------------------------------------------------------------------
 
 
-@cache
-def _logical() -> LogicalSpec:
-    return load_logical()
-
-
 def _name(component: Component) -> str:
     return str(component.name or type(component).__name__.lower())
 
@@ -95,7 +90,7 @@ def _top(component: Component) -> Component:
 
 
 def _is_model(component: Component) -> bool:
-    return component.dfn_name in _logical().simulation.models
+    return isinstance(component, Model)
 
 
 def _is_exchange(component: Component) -> bool:
@@ -167,7 +162,7 @@ def _flow_models(model: Component) -> list[str]:
 
 def _dis(model: Component) -> Component | None:
     """Return the model's discretization package, if it has one of an allowed type."""
-    allowed = _logical().simulation.models[model.dfn_name].discretizations
+    allowed = getattr(type(model), "discretizations", ())
     return next((c for c in model._children.values() if c.dfn_name in allowed), None)
 
 
@@ -218,25 +213,23 @@ def _maxbound(package: Component) -> int | None:
     return int(value)
 
 
-def _role(package: Component, role: str) -> Any:
-    """Return how a package implements a role in ``roles.toml``, or None if it does not.
+def _role(package: Component, role: str) -> Role | None:
+    """Return how a package implements a role, or None if it does not.
 
     A role with a gate option, like the mover roles with ``MOVER``, is only
     implemented by a package that sets the option.
     """
-    spec = _logical().roles.roles[role]
-    impl = spec.implementations.get(package.dfn_name)
+    impl = package.roles.get(role)
     if impl is None:
         return None
-    gate = impl.when or spec.gate_option
-    return impl if not gate or getattr(package, gate, False) else None
+    return impl if not impl.when or getattr(package, impl.when, False) else None
 
 
-def _is_role_key(package: Component, impl: Any, index: int) -> bool:
+def _is_role_key(package: Component, impl: Role, index: int) -> bool:
     """Return whether a 0-based index names a feature of a package implementing a role.
 
     The role says where the package's features are: a key column of one of
-    its lists (``packagedata.ifno``) or a count (``<=maxbound``).
+    its lists (``packagedata.ifno``) or a count (``maxbound``).
     """
     if impl.bound is not None:
         dim = impl.bound.lstrip("<=")
@@ -247,15 +240,12 @@ def _is_role_key(package: Component, impl: Any, index: int) -> bool:
             size = max((len(rows) for _, rows in _lists(package)), default=0)
         return 0 <= index < size
     if impl.path is not None:
+        block, _, column = impl.path.partition(".")
         keys: set[int] = set()
-        for path in [impl.path] if isinstance(impl.path, str) else impl.path:
-            block, _, column = path.partition(".")
-            for _, rows in _lists(package, block):
-                keys |= {
-                    int(v)
-                    for v in _column(rows, column)
-                    if v is not None and not isinstance(v, bool)
-                }
+        for _, rows in _lists(package, block):
+            keys |= {
+                int(v) for v in _column(rows, column) if v is not None and not isinstance(v, bool)
+            }
         return index in keys
     return True
 
@@ -280,7 +270,8 @@ def exchange_model_type(exchange: Component) -> Iterator[str]:
     etype = exchange.dfn_name
     kinds = etype.removeprefix("exg-")
     expected = (f"{kinds[:3]}-nam", f"{kinds[3:]}-nam")
-    if any(e not in _logical().simulation.models for e in expected):
+    fnames = get_fnames()
+    if any(not issubclass(fnames.get(e, object), Model) for e in expected):
         return
     for name, want in zip(_exchange_models(exchange), expected):
         model = _find(_models(exchange), name)
@@ -344,7 +335,7 @@ def solution_type_mismatch(solution: Component) -> Iterator[str]:
         model = _find(_models(solution), name)
         if model is None:
             continue
-        expected = _logical().simulation.models[model.dfn_name].solution
+        expected = getattr(type(model), "solution_type", None)
         if expected and solution.dfn_name != expected:
             yield (
                 f"Model {name} ({model.dfn_name}) requires solution type {expected}, "

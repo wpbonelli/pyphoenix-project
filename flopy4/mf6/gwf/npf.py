@@ -58,6 +58,7 @@ class Npf(Package):
         block="options",
         optional=True,
         option_label="logical",
+        affects_values=True,
         longname="keyword to activate THICKSTRT option",
     )
     cvoptions: Optional[Cvoptions] = record(
@@ -111,6 +112,7 @@ class Npf(Package):
         block="options",
         optional=True,
         option_label="layout",
+        affects_values=True,
         longname="keyword to indicate that specified K22 is a ratio",
     )
     k33overk: bool = keyword(
@@ -118,6 +120,7 @@ class Npf(Package):
         block="options",
         optional=True,
         option_label="layout",
+        affects_values=True,
         longname="keyword to indicate that specified K33 is a ratio",
     )
     tvk: Optional[Tvk] = child(

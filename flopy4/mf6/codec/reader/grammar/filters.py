@@ -1,4 +1,4 @@
-from modflow_devtools.spec.formats.mf6_files import (
+from modflow_devtools.spec import (
     Array,
     InputField,
     Keyword,

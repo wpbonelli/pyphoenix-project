@@ -7,7 +7,7 @@ from numpy.typing import NDArray
 
 from flopy4.mf6._types import FloatArrayLike, IntArrayLike, TimeArraySeriesRef, to_array
 from flopy4.mf6.package import Package
-from flopy4.mf6.spec import Header, array, child, keyword, string
+from flopy4.mf6.spec import Header, Role, array, child, keyword, string
 from flopy4.mf6.utl.obs import Obs
 from flopy4.mf6.utl.tas import Tas
 
@@ -18,6 +18,10 @@ class Evta(Package):
     ftype: ClassVar[str] = "EVT6"
 
     multi_package: ClassVar[bool] = True
+
+    roles: ClassVar[dict[str, Role]] = {
+        "layer_array_bound": Role(kind="ncpl"),
+    }
 
     headers: ClassVar[dict[str, Header]] = {
         "period": Header("integer", index=True, persistence="per_array"),
@@ -49,6 +53,7 @@ class Evta(Package):
         block="options",
         optional=True,
         option_label="logical",
+        affects_values=True,
         longname="name of auxiliary variable for multiplier",
     )
     print_input: bool = keyword(
@@ -77,6 +82,7 @@ class Evta(Package):
         keyword="tas6",
         direction="in",
         option_label="logical",
+        affects_values=True,
         default=attrs.Factory(list),
     )
     obs: Optional[Obs] = child(

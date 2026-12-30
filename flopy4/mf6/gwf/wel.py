@@ -9,7 +9,18 @@ from numpy.typing import NDArray
 from flopy4.mf6._types import TimeSeriesRef, to_array
 from flopy4.mf6.item import Item
 from flopy4.mf6.package import Package
-from flopy4.mf6.spec import Header, array, cellid_, child, double, file, keyword, list_, string
+from flopy4.mf6.spec import (
+    Header,
+    Role,
+    array,
+    cellid_,
+    child,
+    double,
+    file,
+    keyword,
+    list_,
+    string,
+)
 from flopy4.mf6.utl.obs import Obs
 from flopy4.mf6.utl.ts import Ts
 
@@ -20,6 +31,11 @@ class Wel(Package):
     ftype: ClassVar[str] = "WEL6"
 
     multi_package: ClassVar[bool] = True
+
+    roles: ClassVar[dict[str, Role]] = {
+        "bound": Role(bound="maxbound"),
+        "mover_provider": Role(bound="maxbound", when="mover"),
+    }
 
     headers: ClassVar[dict[str, Header]] = {
         "period": Header("integer", index=True, persistence="replace", empty_clears=True),
@@ -55,6 +71,7 @@ class Wel(Package):
         block="options",
         optional=True,
         option_label="logical",
+        affects_values=True,
         longname="name of auxiliary variable for multiplier",
     )
     boundnames: bool = keyword(
@@ -105,6 +122,7 @@ class Wel(Package):
         block="options",
         optional=True,
         option_label="layout",
+        affects_values=True,
         longname="flow reduction length keyword",
     )
     auto_flow_reduce_auxname: Optional[str] = string(
@@ -112,6 +130,7 @@ class Wel(Package):
         block="options",
         optional=True,
         option_label="logical",
+        affects_values=True,
         longname="name of auxiliary variable for the per-well AUTO_FLOW_REDUCE value",
     )
     ts: list[Ts] = child(
@@ -119,6 +138,7 @@ class Wel(Package):
         keyword="ts6",
         direction="in",
         option_label="logical",
+        affects_values=True,
         default=attrs.Factory(list),
     )
     obs: Optional[Obs] = child(

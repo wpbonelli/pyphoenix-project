@@ -100,6 +100,20 @@ def test_sync_local_all_packages(dfn_path, tmp_path):
     assert contract["DFN_SCHEMA_VERSION"]
 
 
+def test_sync_local_unified_toml_spec(dfn_path, tmp_path):
+    """Sync reads native per-component unified TOML spec directories directly."""
+    from modflow_devtools.spec import LocalSpecRegistry
+
+    spec_dir = tmp_path / "spec"
+    LocalSpecRegistry(path=dfn_path).spec().dump_dir(spec_dir)
+    outdir = tmp_path / "out"
+    result = sync(spec_dir, mf6_version="6.9.0", all_packages=True, outdir=outdir)
+    assert result.version == "6.9.0"
+    gwf_init = (outdir / "gwf" / "__init__.py").read_text()
+    assert 'solution_type: ClassVar[str] = "sln-ims"' in gwf_init
+    assert "roles: ClassVar[dict[str, Role]]" in (outdir / "gwf" / "lak.py").read_text()
+
+
 def test_sync_local_existing_only(dfn_path, tmp_path):
     """Without all_packages, an empty outdir gets only the contract."""
     result = sync(dfn_path, mf6_version="6.9.0", outdir=tmp_path)

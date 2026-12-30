@@ -56,6 +56,8 @@ __all__ = [
 class Gwt(ModelMethods, Model):
     dfn_name: ClassVar[str] = "gwt-nam"
     ftype: ClassVar[str] = "GWT6"
+    solution_type: ClassVar[str] = "sln-ims"
+    discretizations: ClassVar[tuple[str, ...]] = ("gwt-dis", "gwt-disv", "gwt-disu")
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
         "concentration": (("cellid",),),

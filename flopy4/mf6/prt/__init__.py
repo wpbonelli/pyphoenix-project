@@ -28,6 +28,8 @@ __all__ = [
 class Prt(ModelMethods, Model):
     dfn_name: ClassVar[str] = "prt-nam"
     ftype: ClassVar[str] = "PRT6"
+    solution_type: ClassVar[str] = "sln-ems"
+    discretizations: ClassVar[tuple[str, ...]] = ("prt-dis", "prt-disv")
 
     list_: Optional[str] = string(
         default=None,

@@ -6,7 +6,7 @@ from typing import Any
 import attrs
 import numpy as np
 import xarray as xr
-from modflow_devtools.spec.formats.mf6_files import dim_value
+from modflow_devtools.spec import dim_value
 
 from flopy4.mf6._types import TimeArraySeriesRef
 from flopy4.mf6.block import block_list_type

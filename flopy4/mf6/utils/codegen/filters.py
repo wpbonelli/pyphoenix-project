@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeAlias
 
-from modflow_devtools.spec.formats.mf6_files import (
+from modflow_devtools.spec import (
     Array,
     CellID,
     CellModel,
@@ -34,13 +34,13 @@ from modflow_devtools.spec.formats.mf6_files import (
     String,
     split_bound,
 )
-from modflow_devtools.spec.formats.mf6_files import (
+from modflow_devtools.spec import (
     Keyword as KeywordField,
 )
-from modflow_devtools.spec.formats.mf6_files import (
+from modflow_devtools.spec import (
     List as ListField,
 )
-from modflow_devtools.spec.formats.mf6_files import (
+from modflow_devtools.spec import (
     Union as UnionField,
 )
 
@@ -147,6 +147,23 @@ def headers(component: Component) -> dict[str, str]:
         if block.header.empty_clears:
             parts.append("empty_clears=True")
         out[name] = f"Header({', '.join(parts)})"
+    return out
+
+
+def roles(component: Component) -> dict[str, str]:
+    """Return the component's cross-component roles as ``Role(...)`` source strings."""
+    out = {}
+    for name, impl in sorted((component.roles or {}).items()):
+        parts = []
+        if impl.path is not None:
+            parts.append(f'path="{impl.path}"')
+        if impl.bound is not None:
+            parts.append(f'bound="{impl.bound}"')
+        if impl.kind is not None:
+            parts.append(f'kind="{impl.kind}"')
+        if impl.when is not None:
+            parts.append(f'when="{impl.when}"')
+        out[name] = f"Role({', '.join(parts)})"
     return out
 
 
@@ -605,7 +622,12 @@ def field_function(f: FieldV3) -> str:
     raise TypeError(f"{f.name!r}: no field function for {type(f).__name__}")
 
 
-def field_metadata(f: FieldV3, block_name: str, option_label: str | None = None) -> dict:
+def field_metadata(
+    f: FieldV3,
+    block_name: str,
+    option_label: str | None = None,
+    affects_values: bool = False,
+) -> dict:
     """Build the field function's kwargs for a field (see field_function).
 
     These calls carry passive metadata (shape, block, etc.) read by the
@@ -640,6 +662,8 @@ def field_metadata(f: FieldV3, block_name: str, option_label: str | None = None)
         kw["keyword"] = keywords[0].lower()
     if option_label is not None:
         kw["option_label"] = option_label
+    if affects_values:
+        kw["affects_values"] = True
     if longname := getattr(f, "longname", None):
         # DFN longname text escapes underscores for LaTeX rendering (e.g.
         # AUTO\_FLOW\_REDUCE); harmless in the .dfn but `\_` isn't a valid
@@ -699,6 +723,7 @@ def field_call(
     block_name: str,
     linked_dim: bool = False,
     option_label: str | None = None,
+    affects_values: bool = False,
 ) -> str:
     """Return the field function call string for a field (see field_function).
 
@@ -712,7 +737,9 @@ def field_call(
     """
     if is_file_list(f):
         # Same metadata as a single file record (keyword, direction).
-        item_kw = field_metadata(f.item, block_name, option_label=option_label)
+        item_kw = field_metadata(
+            f.item, block_name, option_label=option_label, affects_values=affects_values
+        )
         kw = {"block": item_kw.pop("block")}
         if f.optional:
             kw["optional"] = True
@@ -722,7 +749,7 @@ def field_call(
         lines += [_wrap_kwarg_line(k, v) for k, v in kw.items()]
         lines.append("    )")
         return "\n".join(lines)
-    kw = field_metadata(f, block_name, option_label=option_label)
+    kw = field_metadata(f, block_name, option_label=option_label, affects_values=affects_values)
     # A plain (non-computed) required maxbound defaults to 0, like the
     # computed one. An optional one (READARRAYGRID packages: CHDG, WELG, ...)
     # keeps the DFN default (None) so it's omitted unless set -- MF6 then

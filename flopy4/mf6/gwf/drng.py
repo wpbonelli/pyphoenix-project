@@ -7,7 +7,7 @@ from numpy.typing import NDArray
 
 from flopy4.mf6._types import FloatArrayLike, to_array
 from flopy4.mf6.package import Package
-from flopy4.mf6.spec import Header, array, child, integer, keyword, string
+from flopy4.mf6.spec import Header, Role, array, child, integer, keyword, string
 from flopy4.mf6.utl.obs import Obs
 
 
@@ -17,6 +17,11 @@ class Drng(Package):
     ftype: ClassVar[str] = "DRN6"
 
     multi_package: ClassVar[bool] = True
+
+    roles: ClassVar[dict[str, Role]] = {
+        "bound": Role(bound="maxbound"),
+        "mover_provider": Role(bound="maxbound", when="mover"),
+    }
 
     headers: ClassVar[dict[str, Header]] = {
         "period": Header("integer", index=True, persistence="per_array", empty_clears=True),
@@ -42,6 +47,7 @@ class Drng(Package):
         block="options",
         optional=True,
         option_label="logical",
+        affects_values=True,
         longname="name of auxiliary variable for multiplier",
     )
     auxdepthname: Optional[str] = string(
@@ -49,6 +55,7 @@ class Drng(Package):
         block="options",
         optional=True,
         option_label="logical",
+        affects_values=True,
         longname="name of auxiliary variable for drainage depth",
     )
     print_input: bool = keyword(

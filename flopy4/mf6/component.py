@@ -16,7 +16,7 @@ from flopy4.mf6.item import item_list_type
 from flopy4.mf6.lazy import is_lazy
 from flopy4.mf6.lazy_list import LazyTable
 from flopy4.mf6.legacy import Legacy, LegacyKwargs
-from flopy4.mf6.spec import Header, fields_dict
+from flopy4.mf6.spec import Header, Role, fields_dict
 from flopy4.mf6.write_context import WriteContext
 from flopy4.spec import is_array, is_reference, reference_names, referenced, resolve, retarget
 from flopy4.uio import IO, Loader, Writer
@@ -301,6 +301,8 @@ class Component(DimensionResolverMixin, ABC, MutableMapping, metaclass=LegacyKwa
     headers: ClassVar[dict[str, Header]] = {}
     """The header of each of the component's repeating blocks, by block
     name, set by codegen from the DFN (see `Header`)."""
+    roles: ClassVar[dict[str, Role]] = {}
+    """Cross-component roles this component implements, by role name (see `Role`)."""
 
     _load = IO(Loader)  # type: ignore
     _write = IO(Writer)  # type: ignore

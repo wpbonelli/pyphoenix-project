@@ -13,13 +13,12 @@ schema this replaces.
 from collections.abc import Mapping
 from dataclasses import dataclass
 from dataclasses import field as dc_field
-from functools import cache
 from os import PathLike
 from pathlib import Path
 from typing import Any
 
 import jinja2
-from modflow_devtools.spec.formats.mf6_files import (
+from modflow_devtools.spec import (
     Array,
     CellID,
     Component,
@@ -27,6 +26,7 @@ from modflow_devtools.spec.formats.mf6_files import (
     Double,
     File,
     Integer,
+    Option,
     Record,
     String,
     admits,
@@ -34,16 +34,18 @@ from modflow_devtools.spec.formats.mf6_files import (
     dim_input,
     split_bound,
 )
-from modflow_devtools.spec.formats.mf6_files import (
+from modflow_devtools.spec import (
     Keyword as KeywordField,
 )
-from modflow_devtools.spec.formats.mf6_files import (
+from modflow_devtools.spec import (
     List as ListField,
 )
-from modflow_devtools.spec.formats.mf6_files import (
+from modflow_devtools.spec import (
+    Model as SpecModel,
+)
+from modflow_devtools.spec import (
     Union as UnionField,
 )
-from modflow_devtools.spec.logical import load_logical
 
 from . import filters
 from .filters import ColumnSpec, FieldV3, ItemColumn, _dq, item_class, pascal_name, python_repr
@@ -51,18 +53,22 @@ from .filters import ColumnSpec, FieldV3, ItemColumn, _dq, item_class, pascal_na
 _VARIANT_FLAG_NAMES = frozenset({"readasarrays", "readarraygrid"})
 
 
-@cache
-def _logical_spec():
-    """Return cached Layer 1 logical specification."""
-    return load_logical()
-
-
-def _option_label(component_name: str, dfn_name: str, fallback: str | None = None) -> str | None:
-    logical = _logical_spec()
-    spec = logical.option(component_name, dfn_name)
-    if spec is None and fallback is not None:
-        spec = logical.option(component_name, fallback)
-    return spec.label if spec is not None else None
+def _option_spec(
+    component: Component,
+    dfn_name: str,
+    *,
+    fallback: str | None = None,
+) -> Option | None:
+    """Return the option classification declared on ``component``, or None."""
+    opt_block = (component.blocks or {}).get("options")
+    if opt_block is None:
+        return None
+    field = opt_block.fields.get(dfn_name)
+    if field is not None and field.label is not None:
+        return Option(label=field.label, affects_values=field.affects_values)
+    if fallback is not None:
+        return _option_spec(component, fallback)
+    return None
 
 
 def _to_layer3a(component: Any) -> Component:
@@ -232,6 +238,11 @@ class ComponentSpec:
     legacy_kwargs: dict[str, str] = dc_field(default_factory=dict)
     # Required variant flag options emitted as ClassVar[bool] = True constants
     variant_flags: tuple[str, ...] = ()
+    # Cross-component roles implemented by this component, role -> Role(...) source
+    roles: dict[str, str] = dc_field(default_factory=dict)
+    # Model metadata for Model subclasses
+    solution_type: str | None = None
+    discretizations: tuple[str, ...] = ()
 
 
 # Column-schema-dict builders
@@ -464,6 +475,7 @@ def _build_field_spec(
     block_name: str,
     linked_dims: frozenset[str] | set[str] = frozenset(),
     option_label: str | None = None,
+    affects_values: bool = False,
 ) -> FieldSpec:
     generatable = filters.is_generatable(f)
     # Strip 'record' suffix from file record names for a cleaner API
@@ -482,6 +494,7 @@ def _build_field_spec(
             block_name,
             linked_dim=py_name in linked_dims,
             option_label=option_label,
+            affects_values=affects_values,
         )
     else:
         spec_call_str = ""
@@ -496,7 +509,9 @@ def _build_field_spec(
 
 
 def _expand_record_field(
-    f: Record, block_name: str, component_name: str
+    f: Record,
+    block_name: str,
+    component: Component,
 ) -> tuple[list[FieldSpec], list[FieldV3]]:
     """Expand a compound record into FieldSpecs for its generatable children.
 
@@ -518,12 +533,17 @@ def _expand_record_field(
     specs: list[FieldSpec] = []
     gen_fields: list[FieldV3] = []
     for child in expandable:
-        label = (
-            _option_label(component_name, child.name, fallback=f.name)
+        opt = (
+            _option_spec(component, child.name, fallback=f.name)
             if block_name == "options"
             else None
         )
-        spec = _build_field_spec(child, block_name, option_label=label)
+        spec = _build_field_spec(
+            child,
+            block_name,
+            option_label=opt.label if opt is not None else None,
+            affects_values=opt.affects_values if opt is not None else False,
+        )
         specs.append(spec)
         if spec.generatable:
             gen_fields.append(child)
@@ -1374,8 +1394,10 @@ def _child_field_spec(
         args += f', keyword="{keyword}", direction="{direction}"'
     elif isinstance(f, File) and not f.mode_keyword:  # KEYWORD <file>, e.g. TDIS6
         args += f', keyword="{f.name}"'
-    if block_name == "options" and (label := _option_label(component.name, f.name)):
-        args += f', option_label="{label}"'
+    if block_name == "options" and (opt := _option_spec(component, f.name)):
+        args += f', option_label="{opt.label}"'
+        if opt.affects_values:
+            args += ", affects_values=True"
     if filters.is_list_field(f):
         annotation, call = f"list[{cls}]", f"child({args}, default=attrs.Factory(list))"
     elif f.optional:
@@ -1659,7 +1681,7 @@ def build_component_spec(
     developmode: bool = False,
     dfns: Mapping[str, Component] | None = None,
 ) -> ComponentSpec:
-    """Build all template context for a Layer 3a component. `dfns`, all the
+    """Build all template context for a component. `dfns`, all the
     components, resolves links and ``hosts`` bindings to other components."""
     component = _to_layer3a(component)
     dfns = _to_layer3a_map(dfns)
@@ -1947,8 +1969,10 @@ def build_component_spec(
             py_words = _strip_record_words(f.name)
             elem = _add_list_items(f, pascal_name("_".join(py_words)))
             list_meta: dict[str, Any] = {"block": block_name}
-            if block_name == "options" and (label := _option_label(component.name, f.name)):
-                list_meta["option_label"] = label
+            if block_name == "options" and (opt := _option_spec(component, f.name)):
+                list_meta["option_label"] = opt.label
+                if opt.affects_values:
+                    list_meta["affects_values"] = True
             target.append(
                 FieldSpec(
                     dfn_name=f.name,
@@ -1967,8 +1991,10 @@ def build_component_spec(
             outer_spec = record_specs[-1]
             clean_name = filters.safe_name("_".join(_strip_record_words(f.name)))
             rec_meta: dict[str, Any] = {"block": block_name}
-            if block_name == "options" and (label := _option_label(component.name, f.name)):
-                rec_meta["option_label"] = label
+            if block_name == "options" and (opt := _option_spec(component, f.name)):
+                rec_meta["option_label"] = opt.label
+                if opt.affects_values:
+                    rec_meta["affects_values"] = True
             # plain values (a bool, the file's text, a tuple...) make the record
             inner_spec_call = _ml_field(
                 "record",
@@ -1987,12 +2013,18 @@ def build_component_spec(
             generatable_field_objects.append((block_name, f))
         elif filters.can_expand_record(f):
             # a record spread over its members' own attributes
-            specs, gen_fields = _expand_record_field(f, block_name, component.name)
+            specs, gen_fields = _expand_record_field(f, block_name, component)
             target.extend(specs)
             generatable_field_objects.extend((block_name, gf) for gf in gen_fields)
         else:
-            label = _option_label(component.name, f.name) if block_name == "options" else None
-            spec = _build_field_spec(f, block_name, _linked_dims, option_label=label)
+            opt = _option_spec(component, f.name) if block_name == "options" else None
+            spec = _build_field_spec(
+                f,
+                block_name,
+                _linked_dims,
+                option_label=opt.label if opt is not None else None,
+                affects_values=opt.affects_values if opt is not None else False,
+            )
             target.append(spec)
             if spec.generatable:
                 generatable_field_objects.append((block_name, f))
@@ -2245,6 +2277,11 @@ def build_component_spec(
     _headers = filters.headers(component)
     if _headers:
         _spec_functions.add("Header")
+    _roles = filters.roles(component)
+    if _roles:
+        _spec_functions.add("Role")
+    _solution_type = component.solution if isinstance(component, SpecModel) else None
+    _discretizations = tuple(component.discretizations) if isinstance(component, SpecModel) else ()
     imports = _generated_imports(
         generatable_field_objects,
         base_class=base,
@@ -2322,6 +2359,9 @@ def build_component_spec(
         exports=_exports,
         legacy_kwargs=legacy_kwargs,
         variant_flags=tuple(variant_flags),
+        roles=_roles,
+        solution_type=_solution_type,
+        discretizations=_discretizations,
     )
 
 

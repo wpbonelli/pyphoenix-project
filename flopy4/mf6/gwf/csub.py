@@ -146,6 +146,7 @@ class Csub(Package):
         block="options",
         optional=True,
         option_label="mixed",
+        affects_values=True,
         longname="keyword to indicate the head-based formulation will be used",
     )
     initial_preconsolidation_head: bool = keyword(
@@ -153,6 +154,7 @@ class Csub(Package):
         block="options",
         optional=True,
         option_label="layout",
+        affects_values=True,
         longname="keyword to indicate that preconsolidation heads will be specified",
     )
     ndelaycells: Optional[int] = integer(
@@ -167,6 +169,7 @@ class Csub(Package):
         block="options",
         optional=True,
         option_label="layout",
+        affects_values=True,
         longname="keyword to indicate CR and CC are read instead of SSE and SSV",
     )
     update_material_properties: bool = keyword(
@@ -181,6 +184,7 @@ class Csub(Package):
         block="options",
         optional=True,
         option_label="layout",
+        affects_values=True,
         longname="keyword to indicate cell fraction interbed thickness",
     )
     specified_initial_interbed_state: bool = keyword(
@@ -188,6 +192,7 @@ class Csub(Package):
         block="options",
         optional=True,
         option_label="layout",
+        affects_values=True,
         longname="keyword to indicate that absolute initial states will be specified",
     )
     specified_initial_preconsolidation_stress: bool = keyword(
@@ -195,6 +200,7 @@ class Csub(Package):
         block="options",
         optional=True,
         option_label="layout",
+        affects_values=True,
         longname=(
             "keyword to indicate that absolute initial preconsolidation stresses (head) will be "
             "specified"
@@ -205,6 +211,7 @@ class Csub(Package):
         block="options",
         optional=True,
         option_label="layout",
+        affects_values=True,
         longname="keyword to indicate that absolute initial delay bed heads will be specified",
     )
     effective_stress_lag: bool = keyword(
@@ -303,6 +310,7 @@ class Csub(Package):
         keyword="ts6",
         direction="in",
         option_label="logical",
+        affects_values=True,
         default=attrs.Factory(list),
     )
     obs: Optional[Obs] = child(

@@ -82,18 +82,23 @@ class Prp(Package):
         block="options",
         optional=True,
         option_label="logical",
+        affects_values=True,
         longname="whether to use local z coordinates",
     )
     local_xy: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="layout",
+        affects_values=True,
         longname="whether to use local x and y coordinates",
     )
     local_xy_offset: bool = keyword(
         default=False,
         block="options",
         optional=True,
+        option_label="layout",
+        affects_values=True,
         longname="whether to use local x and y offsets",
     )
     extend_tracking: bool = keyword(

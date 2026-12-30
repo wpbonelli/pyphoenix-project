@@ -56,6 +56,7 @@ class Tvk(Package):
         keyword="ts6",
         direction="in",
         option_label="logical",
+        affects_values=True,
         default=attrs.Factory(list),
     )
     stress_period_data: Optional[dict[int, list[StressPeriodData]]] = list_(
