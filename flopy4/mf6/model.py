@@ -66,9 +66,8 @@ class Model(WorkspaceComponent, ABC):
     def flow_model(self) -> "Model | None":
         """Return the GWF flow model paired with this model by an exchange, or ``None``.
 
-        Matches the Layer 2 ``flow_model(tm, fm)`` relation over
-        ``Simulation.exchanges``. Returns ``None`` if no unique GWF flow model
-        is connected to this model.
+        The exchange is one of ``Simulation.exchanges``. Returns ``None`` if no unique
+        GWF flow model is connected to this model.
         """
         found = []
         for exg in self.exchanges:

@@ -509,8 +509,8 @@ def test_spc_and_spca_role_checks(tmp_path):
     assert good_spca.flow_package == "rcha"
 
 
-def test_obs_layer2_checks(tmp_path):
-    """Layer 2 OBS rules catch unknown types, bad id forms, missing BOUNDNAMES, and bad names."""
+def test_obs_checks(tmp_path):
+    """OBS rules catch unknown types, bad id forms, missing BOUNDNAMES, and bad names."""
     from flopy4.mf6.gwf import Rcha
     from flopy4.mf6.utl.obs import Obs
 
@@ -564,8 +564,8 @@ def test_obs_layer2_checks(tmp_path):
     assert any("does not support observations" in e for e in key_errors(obs_unobs))
 
 
-def test_evaluate_rules_simulation_k5_k8_k10(tmp_path):
-    """Full Layer 2 evaluation catches option coherence, co-occurrence, and SFR cycle errors."""
+def test_evaluate_rules_simulation(tmp_path):
+    """Checking a whole simulation reports option conflicts and SFR cycles."""
     from flopy4.mf6.gwf import Sfr
     from flopy4.mf6.rules import evaluate_rules
 
@@ -588,9 +588,9 @@ def test_evaluate_rules_simulation_k5_k8_k10(tmp_path):
 
     violations = evaluate_rules(sim)
     preds = {v.rule for v in violations}
-    assert "err_npf_newton_perched" in preds
-    assert "err_auxmultname_missing_aux" in preds
-    assert "warn_sfr_cycle" in preds
+    assert "npf_newton_perched" in preds
+    assert "auxmultname_missing_aux" in preds
+    assert "sfr_cycle" in preds
 
 
 def test_evaluate_rules_rcha_on_disu(tmp_path):
@@ -614,13 +614,19 @@ def test_evaluate_rules_rcha_on_disu(tmp_path):
         ),
     )
     Rcha(parent=gwf)
-    assert "err_array_input_disu" in {v.rule for v in evaluate_rules(_sim(tmp_path, gwf))}
+    assert "array_input_disu" in {v.rule for v in evaluate_rules(_sim(tmp_path, gwf))}
 
 
-def test_rule_catalog_seeded_from_classes():
-    """Exchange and advanced transport types are derived from the component classes."""
-    from flopy4.mf6.rules import _engine
+def test_sfr_ats_courant_requires_storage():
+    """SFR with ATS_COURANT and without STORAGE is reported."""
+    from flopy4.mf6.gwf import Sfr
+    from flopy4.mf6.rules import evaluate_rules
 
-    con, _ = _engine()
-    assert con.execute("SELECT count(*) FROM exchange_spec").fetchone()[0] > 0
-    assert con.execute("SELECT count(*) FROM apt_component").fetchone()[0] == 8
+    gwf = Gwf(name="flow", dis=Dis(nlay=1, nrow=1, ncol=2))
+    reach = (1.0, 1.0, 0.001, 0.0, 1.0, 1.0, 0.03, 0, 1.0, 0)
+    sfr = Sfr(
+        parent=gwf, name="sfr", nreaches=1, ats_courant=0.5, packagedata=[(0, (0, 0, 0), *reach)]
+    )
+    assert "sfr_ats_courant_no_storage" in {v.rule for v in evaluate_rules(gwf)}
+    sfr.storage = True
+    assert "sfr_ats_courant_no_storage" not in {v.rule for v in evaluate_rules(gwf)}

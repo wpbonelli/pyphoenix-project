@@ -7,10 +7,10 @@ Strictly local keys (``pk`` uniqueness within a local ``scope`` and local
 MAW's ``angledata.icon`` -> ``connectiondata.iconn``) are checked directly
 against the package's own list fields.
 
-All cross-component references, role keys (``mover_provider``,
-``mover_receiver``, ``bound``, ``layer_array_bound``), SSM/SPC/SPCA bindings,
-CXS/HPC lookups, and ``OBS`` target/type/form/boundname checks are evaluated
-by the Layer 2 relational rule engine (``flopy4.mf6.rules``).
+References to other components (MVR providers and receivers, SSM, SPC and
+SPCA flow packages, CXS cross-sections, HPC models, and ``OBS`` targets,
+types, ID forms and boundnames) are checked by the rules in
+``flopy4.mf6.rules``.
 """
 
 from collections.abc import Iterable
@@ -25,7 +25,7 @@ from flopy4.mf6.rules import package_rule_violations
 
 
 def key_errors(pkg: Any) -> list[str]:
-    """Return local and Layer 2 cross-component key validation errors for ``pkg``."""
+    """Return the errors in a package's local keys and in its references to other components."""
     errors: list[str] = []
     for f in attrs.fields(type(pkg)):
         item = item_list_type(f.type)
