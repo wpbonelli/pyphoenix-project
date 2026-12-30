@@ -52,18 +52,17 @@ _VARIANT_FLAG_NAMES = frozenset({"readasarrays", "readarraygrid"})
 
 
 @cache
-def _option_labels() -> dict[str, str]:
-    """Return option-name to Layer 1 OptionLabel mapping from logical/options.toml."""
-    return {name: spec.label for name, spec in load_logical().options.options.items()}
+def _logical_spec():
+    """Return cached Layer 1 logical specification."""
+    return load_logical()
 
 
-def _option_label(dfn_name: str, fallback: str | None = None) -> str | None:
-    labels = _option_labels()
-    if dfn_name in labels:
-        return labels[dfn_name]
-    if fallback is not None:
-        return labels.get(fallback)
-    return None
+def _option_label(component_name: str, dfn_name: str, fallback: str | None = None) -> str | None:
+    logical = _logical_spec()
+    spec = logical.option(component_name, dfn_name)
+    if spec is None and fallback is not None:
+        spec = logical.option(component_name, fallback)
+    return spec.label if spec is not None else None
 
 
 def _to_layer3a(component: Any) -> Component:
@@ -496,7 +495,9 @@ def _build_field_spec(
     )
 
 
-def _expand_record_field(f: Record, block_name: str) -> tuple[list[FieldSpec], list[FieldV3]]:
+def _expand_record_field(
+    f: Record, block_name: str, component_name: str
+) -> tuple[list[FieldSpec], list[FieldV3]]:
     """Expand a compound record into FieldSpecs for its generatable children.
 
     Returns (field_specs, generatable_child_fields). field_specs contains one
@@ -517,7 +518,11 @@ def _expand_record_field(f: Record, block_name: str) -> tuple[list[FieldSpec], l
     specs: list[FieldSpec] = []
     gen_fields: list[FieldV3] = []
     for child in expandable:
-        label = _option_label(child.name, fallback=f.name) if block_name == "options" else None
+        label = (
+            _option_label(component_name, child.name, fallback=f.name)
+            if block_name == "options"
+            else None
+        )
         spec = _build_field_spec(child, block_name, option_label=label)
         specs.append(spec)
         if spec.generatable:
@@ -1369,7 +1374,7 @@ def _child_field_spec(
         args += f', keyword="{keyword}", direction="{direction}"'
     elif isinstance(f, File) and not f.mode_keyword:  # KEYWORD <file>, e.g. TDIS6
         args += f', keyword="{f.name}"'
-    if block_name == "options" and (label := _option_label(f.name)):
+    if block_name == "options" and (label := _option_label(component.name, f.name)):
         args += f', option_label="{label}"'
     if filters.is_list_field(f):
         annotation, call = f"list[{cls}]", f"child({args}, default=attrs.Factory(list))"
@@ -1942,7 +1947,7 @@ def build_component_spec(
             py_words = _strip_record_words(f.name)
             elem = _add_list_items(f, pascal_name("_".join(py_words)))
             list_meta: dict[str, Any] = {"block": block_name}
-            if block_name == "options" and (label := _option_label(f.name)):
+            if block_name == "options" and (label := _option_label(component.name, f.name)):
                 list_meta["option_label"] = label
             target.append(
                 FieldSpec(
@@ -1962,7 +1967,7 @@ def build_component_spec(
             outer_spec = record_specs[-1]
             clean_name = filters.safe_name("_".join(_strip_record_words(f.name)))
             rec_meta: dict[str, Any] = {"block": block_name}
-            if block_name == "options" and (label := _option_label(f.name)):
+            if block_name == "options" and (label := _option_label(component.name, f.name)):
                 rec_meta["option_label"] = label
             # plain values (a bool, the file's text, a tuple...) make the record
             inner_spec_call = _ml_field(
@@ -1982,11 +1987,11 @@ def build_component_spec(
             generatable_field_objects.append((block_name, f))
         elif filters.can_expand_record(f):
             # a record spread over its members' own attributes
-            specs, gen_fields = _expand_record_field(f, block_name)
+            specs, gen_fields = _expand_record_field(f, block_name, component.name)
             target.extend(specs)
             generatable_field_objects.extend((block_name, gf) for gf in gen_fields)
         else:
-            label = _option_label(f.name) if block_name == "options" else None
+            label = _option_label(component.name, f.name) if block_name == "options" else None
             spec = _build_field_spec(f, block_name, _linked_dims, option_label=label)
             target.append(spec)
             if spec.generatable:
