@@ -7,7 +7,7 @@ from numpy.typing import NDArray
 
 from flopy4.mf6._types import FloatArrayLike, to_array
 from flopy4.mf6.package import Package
-from flopy4.mf6.spec import Header, Role, array, child, integer, keyword, string
+from flopy4.mf6.spec import Header, Role, Variant, array, child, integer, keyword, string
 from flopy4.mf6.utl.obs import Obs
 
 
@@ -32,6 +32,7 @@ class Ghbg(Package):
         "to-mvr": (("cellid",),),
     }
 
+    variant: ClassVar[Variant] = Variant(base="gwf-ghb", option="readarraygrid")
     readarraygrid: ClassVar[bool] = True
 
     auxiliary: Optional[NDArray[np.str_]] = array(

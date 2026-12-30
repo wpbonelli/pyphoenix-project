@@ -44,13 +44,14 @@ from modflow_devtools.spec import (
     Model as SpecModel,
 )
 from modflow_devtools.spec import (
+    Package as SpecPackage,
+)
+from modflow_devtools.spec import (
     Union as UnionField,
 )
 
 from . import filters
 from .filters import ColumnSpec, FieldV3, ItemColumn, _dq, item_class, pascal_name, python_repr
-
-_VARIANT_FLAG_NAMES = frozenset({"readasarrays", "readarraygrid"})
 
 
 def _option_spec(
@@ -238,6 +239,8 @@ class ComponentSpec:
     legacy_kwargs: dict[str, str] = dc_field(default_factory=dict)
     # Required variant flag options emitted as ClassVar[bool] = True constants
     variant_flags: tuple[str, ...] = ()
+    # Variant link emitted as Variant(base=..., option=...) ClassVar
+    variant: str | None = None
     # Cross-component roles implemented by this component, role -> Role(...) source
     roles: dict[str, str] = dc_field(default_factory=dict)
     # Model metadata for Model subclasses
@@ -1792,6 +1795,8 @@ def build_component_spec(
     _hosted_fields, _hosted_imports = _hosted_specs(component, dfns)
     prefix_specs.extend(_hosted_fields)
     extra_imports.extend(_hosted_imports)
+    _spec_variant = component.variant if isinstance(component, SpecPackage) else None
+    _variant_option = _spec_variant.option if _spec_variant is not None else None
     variant_flags: list[str] = []
     _period_item: str | None = None  # element type of the fill-forward block's list
     _readarray_period_fields: list[FieldV3] = []  # READARRAY period fields (CHDG, DRNG …)
@@ -1820,7 +1825,7 @@ def build_component_spec(
     for block_name, f in all_fields:
         if (
             block_name == "options"
-            and f.name in _VARIANT_FLAG_NAMES
+            and f.name == _variant_option
             and isinstance(f, KeywordField)
             and not f.optional
         ):
@@ -2152,7 +2157,7 @@ def build_component_spec(
     if _readarray_period_fields:
         assert _ff_block is not None  # they're its fields
         # a grid package's period can be cleared, None (see period_arrays)
-        _grid = any(f.name == "readarraygrid" for _, f in all_fields)
+        _grid = _variant_option == "readarraygrid"
         for _ra_f in _readarray_period_fields:
             # shape/netcdf are the per-block DFN values, as for griddata;
             # shape is each period's array's.
@@ -2280,6 +2285,13 @@ def build_component_spec(
     _roles = filters.roles(component)
     if _roles:
         _spec_functions.add("Role")
+    _variant = (
+        f'Variant(base="{_spec_variant.base}", option="{_spec_variant.option}")'
+        if _spec_variant is not None
+        else None
+    )
+    if _variant is not None:
+        _spec_functions.add("Variant")
     _solution_type = component.solution if isinstance(component, SpecModel) else None
     _discretizations = tuple(component.discretizations) if isinstance(component, SpecModel) else ()
     imports = _generated_imports(
@@ -2359,6 +2371,7 @@ def build_component_spec(
         exports=_exports,
         legacy_kwargs=legacy_kwargs,
         variant_flags=tuple(variant_flags),
+        variant=_variant,
         roles=_roles,
         solution_type=_solution_type,
         discretizations=_discretizations,

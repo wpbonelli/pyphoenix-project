@@ -67,10 +67,15 @@ class {{ spec.class_name }}({% for m in spec.mixins %}{{ m }}, {% endfor %}{{ sp
     }
 
 {% endif %}
+{% if spec.variant %}
+    variant: ClassVar[Variant] = {{ spec.variant }}
+{% endif %}
 {% if spec.variant_flags %}
 {% for flag in spec.variant_flags %}
     {{ flag }}: ClassVar[bool] = True
 {% endfor %}
+{% endif %}
+{% if spec.variant or spec.variant_flags %}
 
 {% endif %}
 {% if spec.legacy_kwargs %}

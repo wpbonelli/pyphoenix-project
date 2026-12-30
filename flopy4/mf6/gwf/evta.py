@@ -7,7 +7,7 @@ from numpy.typing import NDArray
 
 from flopy4.mf6._types import FloatArrayLike, IntArrayLike, TimeArraySeriesRef, to_array
 from flopy4.mf6.package import Package
-from flopy4.mf6.spec import Header, Role, array, child, keyword, string
+from flopy4.mf6.spec import Header, Role, Variant, array, child, keyword, string
 from flopy4.mf6.utl.obs import Obs
 from flopy4.mf6.utl.tas import Tas
 
@@ -31,6 +31,7 @@ class Evta(Package):
         "evt": (("cellid",),),
     }
 
+    variant: ClassVar[Variant] = Variant(base="gwf-evt", option="readasarrays")
     readasarrays: ClassVar[bool] = True
 
     fixed_cell: bool = keyword(

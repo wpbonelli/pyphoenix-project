@@ -5,7 +5,7 @@ import attrs
 
 from flopy4.mf6._types import FloatArrayLike, TimeArraySeriesRef
 from flopy4.mf6.package import Package
-from flopy4.mf6.spec import Header, array, child, hosted, keyword
+from flopy4.mf6.spec import Header, Variant, array, child, hosted, keyword
 from flopy4.mf6.utl.tas import Tas
 
 
@@ -20,6 +20,7 @@ class Spca(Package):
         "period": Header("integer", index=True, persistence="per_array"),
     }
 
+    variant: ClassVar[Variant] = Variant(base="utl-spc", option="readasarrays")
     readasarrays: ClassVar[bool] = True
 
     flow_package: Optional[str] = hosted()

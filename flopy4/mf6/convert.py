@@ -8,7 +8,6 @@ conditions under which a list has no equivalent array form.
 
 from __future__ import annotations
 
-import importlib
 from dataclasses import dataclass
 from typing import Any, Generic, TypeVar
 
@@ -16,7 +15,7 @@ import attrs
 import numpy as np
 
 from flopy4.mf6._types import TimeArraySeriesRef, TimeSeriesRef
-from flopy4.mf6.component import Component
+from flopy4.mf6.component import Component, get_fnames
 from flopy4.mf6.constants import FILL_DNODATA
 from flopy4.mf6.grid_lists import grid_to_list, list_class
 from flopy4.mf6.gwf.rch import Rch
@@ -40,19 +39,6 @@ __all__ = [
     "wel_to_welg",
     "welg_to_wel",
 ]
-
-_GRID_CONCEPTS: dict[str, str] = {
-    "gwf-chd": "chd",
-    "gwf-chdg": "chd",
-    "gwf-wel": "wel",
-    "gwf-welg": "wel",
-    "gwf-drn": "drn",
-    "gwf-drng": "drn",
-    "gwf-ghb": "ghb",
-    "gwf-ghbg": "ghb",
-    "gwf-riv": "riv",
-    "gwf-rivg": "riv",
-}
 
 
 class LensConditionError(ValueError):
@@ -125,13 +111,15 @@ def grid_class(cls: type[Package]) -> type[Package]:
     TypeError
         If ``cls`` has no grid-array variant class.
     """
-    if cls.dfn_name not in _GRID_CONCEPTS or cls.dfn_name.endswith("g"):
-        raise TypeError(f"{cls.__name__} has no grid-array stress package variant")
-    module = importlib.import_module(cls.__module__.rsplit(".", 1)[0])
-    out = getattr(module, f"{cls.__name__}g", None)
-    if out is None:
-        raise TypeError(f"No grid-array package class found for {cls.__name__}")
-    return out
+    for candidate in get_fnames().values():
+        if (
+            issubclass(candidate, Package)
+            and candidate.variant is not None
+            and candidate.variant.base == cls.dfn_name
+            and candidate.variant.option == "readarraygrid"
+        ):
+            return candidate
+    raise TypeError(f"{cls.__name__} has no grid-array stress package variant")
 
 
 def _shared_options(pkg: Package, target_cls: type[Package]) -> dict[str, Any]:
@@ -426,7 +414,7 @@ def list_to_grid(pkg: Package, **kwargs: Any) -> Package:
         If any partiality condition of the target grid-array lens is violated.
     """
     target_cls = grid_class(type(pkg))
-    concept = _GRID_CONCEPTS[pkg.dfn_name]
+    concept = pkg.dfn_name.split("-", 1)[-1]
     reasons: list[str] = []
 
     if getattr(pkg, "boundnames", False):

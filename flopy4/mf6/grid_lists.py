@@ -1,6 +1,5 @@
 """Convert grid-array stress packages (CHDG, WELG, DRNG, GHBG, RIVG) to list-based packages."""
 
-import importlib
 from collections.abc import Callable
 from functools import lru_cache
 from typing import Any
@@ -9,7 +8,7 @@ import attrs
 import numpy as np
 
 from flopy4.mf6._types import _is_dask
-from flopy4.mf6.component import Component
+from flopy4.mf6.component import Component, get_fnames
 from flopy4.mf6.constants import FILL_DNODATA
 from flopy4.mf6.lazy_list import LazyTable
 from flopy4.mf6.package import Package
@@ -37,11 +36,10 @@ def list_class(cls: type[Package]) -> type[Package]:
     TypeError
         If ``cls`` is not a grid-array stress package or has no matching list-based class.
     """
-    if not is_grid_package(cls) or not cls.__name__.endswith("g"):
+    if not is_grid_package(cls) or cls.variant is None:
         raise TypeError(f"{cls.__name__} is not a grid-array stress package")
-    module = importlib.import_module(cls.__module__.rsplit(".", 1)[0])
-    out = getattr(module, cls.__name__[:-1], None)
-    if out is None:
+    out = get_fnames().get(cls.variant.base)
+    if out is None or not issubclass(out, Package):
         raise TypeError(f"No list-based package class found for {cls.__name__}")
     return out
 

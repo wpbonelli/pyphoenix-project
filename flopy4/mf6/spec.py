@@ -49,8 +49,6 @@ FileDirection = Literal[None, "in", "out"]
 OptionLabel = Literal["logical", "layout", "directive", "mixed"]
 PeriodPersistence = Literal["none", "replace", "per_array", "per_setting"]
 
-_VARIANT_FLAGS = ("readasarrays", "readarraygrid")
-
 
 def _recount(count: str):
     """An `on_setattr` hook setting the count column `count` to the length
@@ -768,6 +766,13 @@ class Role(NamedTuple):
     when: str | None = None
 
 
+class Variant(NamedTuple):
+    """Alternate-encoding link recorded on a variant component class."""
+
+    base: str
+    option: str
+
+
 def computed_fields(cls) -> tuple[str, ...]:
     """A class's fields that are written but not stored: a list package's
     MAXBOUND, a property counting its rows, the only kind there is. It's the
@@ -777,12 +782,13 @@ def computed_fields(cls) -> tuple[str, ...]:
 
 def constant_options(cls) -> tuple[str, ...]:
     """Return variant-flag options declared as class constants on ``cls``."""
+    variant = getattr(cls, "variant", None)
+    if variant is None:
+        return ()
     field_names = attrs.fields_dict(cls) if attrs.has(cls) else {}
-    return tuple(
-        name
-        for name in _VARIANT_FLAGS
-        if name not in field_names and getattr(cls, name, False) is True
-    )
+    if variant.option not in field_names and getattr(cls, variant.option, False) is True:
+        return (variant.option,)
+    return ()
 
 
 @cache
