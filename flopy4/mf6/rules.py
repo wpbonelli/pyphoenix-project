@@ -1,9 +1,9 @@
-"""Evaluate Layer 2 relational rules (``constraints.dl``) over MF6 component trees.
+"""Evaluate the logical spec's relational constraints over MF6 component trees.
 
-Uses the cached in-memory SQLite engine compiled from
-``modflow_devtools.spec.rules`` inside a ``SAVEPOINT``/``ROLLBACK`` pair so
+Uses a cached in-memory SQLite database built from ``constraints.sql`` in
+``modflow_devtools.spec.logical`` inside a ``SAVEPOINT``/``ROLLBACK`` pair so
 cross-component validation takes well under a millisecond per call without
-allocating gridded arrays unless explicitly requested.
+reading gridded arrays.
 """
 
 from __future__ import annotations
@@ -16,17 +16,13 @@ from typing import Any
 
 import attrs
 import numpy as np
-from modflow_devtools.spec import (
-    LogicalSpec,
-    RuleAnalysis,
-    RuleProgram,
+from modflow_devtools.spec.logical import LogicalSpec, load_logical
+from modflow_devtools.spec.logical.constraints import (
     RuleViolation,
-    build_rule_schema,
-    check_rules_strict,
-    compile_sqlite_ddl,
-    evaluate_sqlite,
-    load_logical,
-    load_rules,
+    build_component_catalog,
+    evaluate_constraints,
+    load_constraints_sql,
+    seed_static_catalog,
 )
 
 from flopy4.mf6.component import Component, get_fnames
@@ -80,18 +76,14 @@ _CXS_REF_COMPONENTS = frozenset({"chf-cdb", "chf-dfw", "chf-zdg", "olf-dfw", "ol
 
 
 @cache
-def _engine() -> tuple[sqlite3.Connection, RuleProgram, RuleAnalysis, LogicalSpec]:
-    """Build and cache the compiled in-memory SQLite Layer 2 rule database."""
+def _engine() -> tuple[sqlite3.Connection, LogicalSpec]:
+    """Build and cache the in-memory SQLite constraint database."""
     logical = load_logical()
-    program = load_rules()
-    rule_schema = build_rule_schema(logical)
-    analysis = check_rules_strict(program, rule_schema)
-    ddl = compile_sqlite_ddl(rule_schema, program, analysis)
-
     con = sqlite3.connect(":memory:", check_same_thread=False)
-    con.executescript(ddl)
+    con.executescript(load_constraints_sql())
+    seed_static_catalog(con, build_component_catalog(logical, get_fnames()))
 
-    # Seed obs_form from compiled flopy4 component classes (matches Layer 3a 1:1).
+    # Seed obs_form from compiled flopy4 component classes.
     obs_rows: list[tuple[str, str, str, str, int]] = []
     for cname, cls in get_fnames().items():
         has_bn = "boundnames" in attrs.fields_dict(cls)  # type: ignore[arg-type]
@@ -108,7 +100,7 @@ def _engine() -> tuple[sqlite3.Connection, RuleProgram, RuleAnalysis, LogicalSpe
             obs_rows,
         )
     con.commit()
-    return con, program, analysis, logical
+    return con, logical
 
 
 def _comp_name(comp: Component) -> str:
@@ -260,8 +252,11 @@ def _insert_role_keys(
             continue
         if impl.bound is not None:
             n = _resolve_bound(comp, impl.bound)
-            for k in range(1, n + 1):
-                rows.append((owner, name, role_name, k))
+            con.execute(
+                "INSERT INTO pkg_dim (owner, name, dim, value) SELECT ?, ?, ?, ? "
+                "WHERE NOT EXISTS (SELECT 1 FROM pkg_dim WHERE owner = ? AND name = ? AND dim = ?)",
+                (owner, name, impl.bound, n, owner, name, impl.bound),
+            )
         elif impl.path is not None:
             paths = [impl.path] if isinstance(impl.path, str) else list(impl.path)
             keys: set[int] = set()
@@ -464,9 +459,7 @@ def _insert_package_data(
             )
 
 
-def _insert_model(
-    con: sqlite3.Connection, model: Component, logical: LogicalSpec, *, include_cells: bool = False
-) -> None:
+def _insert_model(con: sqlite3.Connection, model: Component, logical: LogicalSpec) -> None:
     mname = _comp_name(model)
     mtype = model.dfn_name
     dis = None
@@ -474,7 +467,7 @@ def _insert_model(
         if child.dfn_name.endswith(("-dis", "-disv", "-disu", "-dis2d", "-disv1d", "-disv2d")):
             dis = child
             break
-    grid_type = dis.dfn_name.split("-", 1)[1] if dis is not None and "-" in dis.dfn_name else ""
+    grid_type = dis.dfn_name if dis is not None else ""
     con.execute(
         'INSERT INTO "model" ("name", "model_type", "grid_type") VALUES (?, ?, ?)',
         (mname, mtype, grid_type),
@@ -495,44 +488,12 @@ def _insert_model(
                 int(dims.get("nodes", 0)),
             ),
         )
-        if include_cells:
-            _insert_grid_cells(con, mname, dis)
 
     for child in model._children.values():
         if child.dfn_name == "utl-obs":
             _insert_obs_entries(con, mname, mname, mtype, child)
         else:
             _insert_package_data(con, mname, child, logical)
-
-
-def _insert_grid_cells(con: sqlite3.Connection, mname: str, dis: Component) -> None:
-    top = getattr(dis, "top", None)
-    botm = getattr(dis, "botm", None)
-    if top is None or botm is None:
-        return
-    dims = dis.resolve_dims("nlay", "ncpl", "nodes")
-    nlay = int(dims.get("nlay", 1))
-    ncpl = int(dims.get("ncpl", 0))
-    nodes = int(dims.get("nodes", nlay * ncpl))
-    if not nodes or not ncpl:
-        return
-    top_arr = np.broadcast_to(np.asarray(top, dtype=float), (ncpl,)).ravel()
-    bot_arr = np.broadcast_to(np.asarray(botm, dtype=float), (nodes,)).ravel()
-    idomain = getattr(dis, "idomain", None)
-    if idomain is not None:
-        idom_arr = np.broadcast_to(np.asarray(idomain, dtype=int), (nodes,)).ravel()
-    else:
-        idom_arr = np.ones(nodes, dtype=int)
-    cell_rows = []
-    for lay in range(nlay):
-        for j in range(ncpl):
-            idx = lay * ncpl + j
-            cell_top = float(top_arr[j]) if lay == 0 else float(bot_arr[(lay - 1) * ncpl + j])
-            cell_rows.append((mname, idx + 1, cell_top, float(bot_arr[idx]), int(idom_arr[idx])))
-    con.executemany(
-        'INSERT INTO "grid_cell" ("model", "node", "top", "bot", "idomain") VALUES (?, ?, ?, ?, ?)',
-        cell_rows,
-    )
 
 
 def _insert_exchange(con: sqlite3.Connection, exg: Component, logical: LogicalSpec) -> None:
@@ -577,22 +538,17 @@ def populate_sqlite(
     con: sqlite3.Connection,
     component: Component,
     logical: LogicalSpec,
-    *,
-    include_cells: bool = False,
 ) -> None:
-    """Populate Layer 2 SQLite EDB tables from the simulation or subtree owning ``component``.
+    """Populate the constraint tables from the simulation or subtree owning ``component``.
 
     Parameters
     ----------
     con : sqlite3.Connection
-        Connection initialized with the compiled Layer 2 DDL.
+        Connection initialized from ``constraints.sql``.
     component : Component
         Any component in the simulation or standalone model/package subtree.
     logical : LogicalSpec
-        Layer 1 logical specification (for role key extraction).
-    include_cells : bool, optional
-        If True, also populate per-cell ``grid_cell`` rows for structural geometry
-        checks. Defaults to False so validation avoids materializing large arrays.
+        Logical specification (for role key extraction).
     """
     from flopy4.mf6.exchange import Exchange
     from flopy4.mf6.model import Model
@@ -612,7 +568,7 @@ def populate_sqlite(
                     per_rows,
                 )
         for model in getattr(top, "models", None) or ():
-            _insert_model(con, model, logical, include_cells=include_cells)
+            _insert_model(con, model, logical)
         for exg in getattr(top, "exchanges", None) or ():
             _insert_exchange(con, exg, logical)
         for sln in getattr(top, "solutiongroup", None) or ():
@@ -631,7 +587,7 @@ def populate_sqlite(
                     p_rows,
                 )
     elif isinstance(top, Model):
-        _insert_model(con, top, logical, include_cells=include_cells)
+        _insert_model(con, top, logical)
     elif isinstance(top, Exchange):
         _insert_exchange(con, top, logical)
     elif isinstance(top, Solution):
@@ -656,9 +612,8 @@ def evaluate_rules(
     component: Component,
     *,
     predicates: Iterable[str] | None = None,
-    include_cells: bool = False,
 ) -> list[RuleViolation]:
-    """Evaluate Layer 2 Datalog rules against ``component``'s simulation tree.
+    """Evaluate the relational constraints against ``component``'s simulation tree.
 
     Parameters
     ----------
@@ -666,24 +621,22 @@ def evaluate_rules(
         Simulation, model, exchange, or package to validate.
     predicates : iterable of str, optional
         Specific violation predicate names to evaluate. When omitted, evaluates
-        all error and warning views in ``constraints.dl``.
-    include_cells : bool, optional
-        If True, populate per-cell ``grid_cell`` tables for structural elevation checks.
+        all error and warning views in ``constraints.sql``.
 
     Returns
     -------
     list[RuleViolation]
-        All matching violations reported by the Layer 2 rules.
+        All matching violations reported by the constraints.
     """
-    con, program, analysis, logical = _engine()
+    con, logical = _engine()
     pred_set = frozenset(predicates) if predicates is not None else None
     with _LOCK:
         con.execute("SAVEPOINT flopy4_rules")
         try:
-            populate_sqlite(con, component, logical, include_cells=include_cells)
-            violations = evaluate_sqlite(con, program, analysis)
+            populate_sqlite(con, component, logical)
+            violations = evaluate_constraints(con)
             if pred_set is not None:
-                return [v for v in violations if v.predicate in pred_set]
+                return [v for v in violations if v.rule in pred_set]
             return violations
         finally:
             con.execute("ROLLBACK TO flopy4_rules")
@@ -753,7 +706,7 @@ def _belongs_to_package(violation: RuleViolation, pkg: Component) -> bool:
 
 
 def package_rule_violations(pkg: Component) -> list[RuleViolation]:
-    """Return Layer 2 cross-component key, role, and observation violations for ``pkg``.
+    """Return cross-component key, role, and observation violations for ``pkg``.
 
     Returns immediately with an empty list for packages whose component type
     participates in no cross-component key/observation rules.

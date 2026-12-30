@@ -1,9 +1,9 @@
-"""Convert between MF6 stress package layout variants using Layer 1 concept lenses.
+"""Convert between MF6 stress package layout variants.
 
 Supports bidirectional conversions for layer-array recharge (``Rch`` <->
 ``Rcha``) and grid-array stresses (``Chd``/``Wel``/``Drn``/``Ghb``/``Riv`` <->
-``Chdg``/``Welg``/``Drng``/``Ghbg``/``Rivg``), checking and reporting partiality
-conditions declared in ``modflow_devtools.spec.logical`` concept files.
+``Chdg``/``Welg``/``Drng``/``Ghbg``/``Rivg``), checking and reporting the
+conditions under which a list has no equivalent array form.
 """
 
 from __future__ import annotations
@@ -14,7 +14,6 @@ from typing import Any, Generic, TypeVar
 
 import attrs
 import numpy as np
-from modflow_devtools.spec import load_logical
 
 from flopy4.mf6._types import TimeArraySeriesRef, TimeSeriesRef
 from flopy4.mf6.component import Component
@@ -31,7 +30,6 @@ from flopy4.mf6.period_state import period_states
 __all__ = [
     "ConversionReport",
     "LensConditionError",
-    "concept_conditions",
     "grid_class",
     "grid_to_list",
     "list_class",
@@ -105,31 +103,6 @@ class ConversionReport(Generic[T]):
 
     package: T
     notes: tuple[str, ...] = ()
-
-
-def concept_conditions(concept_name: str, variant_component: str) -> tuple[str, ...]:
-    """Return partiality conditions declared in Layer 1 for ``variant_component``.
-
-    Parameters
-    ----------
-    concept_name : str
-        Concept name in ``logical/concepts/`` (for example, ``"recharge"`` or ``"wel"``).
-    variant_component : str
-        Component DFN name of the variant (for example, ``"gwf-rcha"`` or ``"gwf-welg"``).
-
-    Returns
-    -------
-    tuple[str, ...]
-        Partiality condition descriptions declared on that variant lens.
-    """
-    logical = load_logical()
-    concept = logical.concepts.get(concept_name)
-    if concept is None:
-        return ()
-    for variant in concept.variants:
-        if variant.component == variant_component:
-            return tuple(variant.partial_conditions)
-    return ()
 
 
 def grid_class(cls: type[Package]) -> type[Package]:

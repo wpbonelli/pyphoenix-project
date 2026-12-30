@@ -8,7 +8,6 @@ from flopy4.mf6._types import TimeArraySeriesRef, TimeSeriesRef
 from flopy4.mf6.constants import FILL_DNODATA
 from flopy4.mf6.convert import (
     LensConditionError,
-    concept_conditions,
     list_to_grid,
     rch_to_rcha,
     rcha_to_rch,
@@ -38,15 +37,6 @@ def _gwf(idomain=None, nper=3):
         idomain=np.ones(SHAPE, dtype=int) if idomain is None else idomain,
     )
     return Gwf(name="gwf", dis=dis, dims={"nper": nper})
-
-
-def test_concept_conditions_loaded_from_layer1():
-    """Partiality conditions come directly from modflow_devtools.spec.logical concepts."""
-    rch_conds = concept_conditions("recharge", "gwf-rcha")
-    assert any("boundnames" in c for c in rch_conds)
-    assert any("DISU" in c for c in rch_conds)
-    wel_conds = concept_conditions("wel", "gwf-welg")
-    assert any("at most one entry" in c for c in wel_conds)
 
 
 def test_rcha_rch_roundtrip_and_advisory():

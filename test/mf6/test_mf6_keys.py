@@ -561,7 +561,7 @@ def test_obs_layer2_checks(tmp_path):
 
     # Unobservable target (IC has no observations)
     obs_unobs = _obs(gwf.ic, [Obs.Continuous(obsname="o1", obstype="head", id_=(0, 0, 0))])
-    assert any("does not implement the observable role" in e for e in key_errors(obs_unobs))
+    assert any("does not support observations" in e for e in key_errors(obs_unobs))
 
 
 def test_evaluate_rules_simulation_k5_k8_k10(tmp_path):
@@ -586,9 +586,41 @@ def test_evaluate_rules_simulation_k5_k8_k10(tmp_path):
     )
     sim = _sim(tmp_path, gwf)
 
-    violations = evaluate_rules(sim, include_cells=True)
-    preds = {v.predicate for v in violations}
+    violations = evaluate_rules(sim)
+    preds = {v.rule for v in violations}
     assert "err_npf_newton_perched" in preds
     assert "err_auxmultname_missing_aux" in preds
-    assert "err_cell_top_le_bot" in preds
     assert "warn_sfr_cycle" in preds
+
+
+def test_evaluate_rules_rcha_on_disu(tmp_path):
+    """Layer-array recharge is reported on a DISU grid."""
+    from flopy4.mf6.gwf import Disu, Rcha
+    from flopy4.mf6.rules import evaluate_rules
+
+    gwf = Gwf(
+        name="flow",
+        dis=Disu(
+            nodes=1,
+            nja=1,
+            top=1.0,
+            bot=0.0,
+            area=1.0,
+            iac=[1],
+            ja=[0],
+            ihc=[1],
+            cl12=[0.0],
+            hwva=[0.0],
+        ),
+    )
+    Rcha(parent=gwf)
+    assert "err_array_input_disu" in {v.rule for v in evaluate_rules(_sim(tmp_path, gwf))}
+
+
+def test_rule_catalog_seeded_from_classes():
+    """Exchange and advanced transport types are derived from the component classes."""
+    from flopy4.mf6.rules import _engine
+
+    con, _ = _engine()
+    assert con.execute("SELECT count(*) FROM exchange_spec").fetchone()[0] > 0
+    assert con.execute("SELECT count(*) FROM apt_component").fetchone()[0] == 8
