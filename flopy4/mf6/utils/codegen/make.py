@@ -22,7 +22,6 @@ from modflow_devtools.spec import (
     Array,
     CellID,
     Component,
-    ComponentBase,
     Double,
     File,
     Integer,
@@ -30,7 +29,6 @@ from modflow_devtools.spec import (
     Record,
     String,
     admits,
-    convert_component,
     dim_input,
     split_bound,
 )
@@ -70,20 +68,6 @@ def _option_spec(
     if fallback is not None:
         return _option_spec(component, fallback)
     return None
-
-
-def _to_layer3a(component: Any) -> Component:
-    if isinstance(component, ComponentBase):
-        return component  # type: ignore[return-value]
-    return convert_component(component)
-
-
-def _to_layer3a_map(dfns: Mapping[str, Any] | None) -> dict[str, Component] | None:
-    if dfns is None:
-        return None
-    if all(isinstance(c, ComponentBase) for c in dfns.values()):
-        return dict(dfns)
-    return {k: _to_layer3a(v) for k, v in dfns.items()}
 
 
 # Pre-computed context dataclasses
@@ -1686,8 +1670,6 @@ def build_component_spec(
 ) -> ComponentSpec:
     """Build all template context for a component. `dfns`, all the
     components, resolves links and ``hosts`` bindings to other components."""
-    component = _to_layer3a(component)
-    dfns = _to_layer3a_map(dfns)
     derived_dims = filters.derived_dims(component)
     all_fields = [
         (block_name, filters.canonical_shape(f, derived_dims))
@@ -2438,7 +2420,7 @@ def make_modules(
     ----------
     dfns :
         Pre-loaded {name: Component} dict, e.g. from a registry's
-        ``.spec(schema_version="2.0.0.dev3").components``.
+        ``.spec().components``.
     outdir :
         Root output directory for generated Python files.
     developmode :
@@ -2463,7 +2445,6 @@ def make_modules(
     """
     outdir = Path(outdir)
     skip = skip or set()
-    dfns = _to_layer3a_map(dfns) or {}
     env = _get_env()
     specs = []
     for name, component in dfns.items():

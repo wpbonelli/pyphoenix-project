@@ -7,7 +7,8 @@ import numpy as np
 import pytest
 import xarray as xr
 from lark import Lark
-from modflow_devtools.dfns.schema import (
+from modflow_devtools.download import download_and_unzip
+from modflow_devtools.spec import (
     Array,
     Block,
     BlockHeader,
@@ -17,7 +18,6 @@ from modflow_devtools.dfns.schema import (
     Package,
     String,
 )
-from modflow_devtools.download import download_and_unzip
 
 from flopy4.mf6.codec.reader.parser import get_typed_parser
 from flopy4.mf6.codec.reader.transformer import TypedTransformer
@@ -273,10 +273,10 @@ def test_transform_full_component(tmp_path):
             "options": Block(
                 name="options",
                 fields={
-                    "r2d2": Keyword(name="r2d2"),
-                    "b": String(name="b"),
-                    "c": Integer(name="c"),
-                    "p": Double(name="p"),
+                    "r2d2": Keyword(name="r2d2", label="directive"),
+                    "b": String(name="b", label="directive"),
+                    "c": Integer(name="c", label="directive"),
+                    "p": Double(name="p", label="directive"),
                 },
             ),
             "arrays": Block(

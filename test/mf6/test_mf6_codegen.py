@@ -16,7 +16,6 @@ To add a new tier:
 import importlib
 import importlib.util
 import sys
-import warnings
 from pathlib import Path
 
 import attrs
@@ -27,10 +26,10 @@ from modflow_devtools.spec import (
     Double,
     Integer,
     Keyword,
+    LocalSpecRegistry,
     Record,
     String,
     Union,
-    convert_dfns,
 )
 
 from flopy4.mf6.component import FNAMES
@@ -63,12 +62,7 @@ from flopy4.mf6.utils.codegen.make import (
 @pytest.fixture(scope="session")
 def all_dfns(dfn_path):
     """Load all DFNs as a flat {name: Component} dict."""
-    from modflow_devtools.dfns import LocalDfnRegistry
-
-    with warnings.catch_warnings():
-        warnings.filterwarnings("ignore", message=".*modflow_devtools.dfns.*experimental.*")
-        registry = LocalDfnRegistry(path=dfn_path)
-        return convert_dfns(registry.spec(schema_version="2.0.0.dev3")).components
+    return LocalSpecRegistry(path=dfn_path).spec().components
 
 
 # Simple tier: Package subclasses with only scalars, arrays, and path records.

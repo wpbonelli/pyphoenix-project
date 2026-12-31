@@ -1,5 +1,5 @@
 import pytest
-from modflow_devtools.dfns.schema import (
+from modflow_devtools.spec import (
     Array,
     Block,
     BlockHeader,
@@ -25,7 +25,7 @@ def minimal_dfn():
         blocks={
             "options": Block(
                 name="options",
-                fields={"test_field": Keyword(name="test_field")},
+                fields={"test_field": Keyword(name="test_field", label="directive")},
             )
         },
     )
@@ -39,7 +39,7 @@ def simple_dfn():
         blocks={
             "options": Block(
                 name="options",
-                fields={"export_ascii": Keyword(name="export_array_ascii")},
+                fields={"export_ascii": Keyword(name="export_array_ascii", label="directive")},
             ),
             "griddata": Block(
                 name="griddata",
@@ -87,8 +87,8 @@ def test_make_grammar_skips_removed_fields(tmp_path):
             "options": Block(
                 name="options",
                 fields={
-                    "kept": Keyword(name="kept"),
-                    "gone": Keyword(name="gone", removed="6.8.0"),
+                    "kept": Keyword(name="kept", label="directive"),
+                    "gone": Keyword(name="gone", label="directive", removed="6.8.0"),
                 },
             )
         },
@@ -162,9 +162,10 @@ def test_make_grammar_with_tagged_list(tmp_path):
             "options": Block(
                 name="options",
                 fields={
-                    "print_input": Keyword(name="print_input"),
+                    "print_input": Keyword(name="print_input", label="directive"),
                     "ts_filerecord": List(
                         name="ts_filerecord",
+                        label="layout",
                         optional=True,
                         item=Record(
                             name="ts_filerecord",
@@ -197,11 +198,11 @@ def test_make_grammar_with_period_block(tmp_path):
         blocks={
             "options": Block(
                 name="options",
-                fields={"print_input": Keyword(name="print_input")},
+                fields={"print_input": Keyword(name="print_input", label="directive")},
             ),
             "period": Block(
                 name="period",
-                header=BlockHeader(field=Integer(name="iper"), fill_forward=True),
+                header=BlockHeader(field=Integer(name="iper"), persistence="replace"),
                 fields={
                     "stress_period_data": List(
                         name="stress_period_data",
@@ -246,7 +247,7 @@ def test_make_grammar_with_named_subfields(tmp_path):
         blocks={
             "period": Block(
                 name="period",
-                header=BlockHeader(field=Integer(name="iper"), fill_forward=True),
+                header=BlockHeader(field=Integer(name="iper"), persistence="replace"),
                 fields={
                     "stress_period_data": List(
                         name="stress_period_data",
@@ -281,7 +282,7 @@ def test_make_grammar_with_oc_style_records(tmp_path):
         blocks={
             "period": Block(
                 name="period",
-                header=BlockHeader(field=Integer(name="iper"), fill_forward=True),
+                header=BlockHeader(field=Integer(name="iper"), persistence="replace"),
                 fields={
                     "output": List(
                         name="output",
@@ -365,8 +366,10 @@ def test_make_grammar_with_file_fields(tmp_path):
             "options": Block(
                 name="options",
                 fields={
-                    "tdis6": File(name="tdis6", direction="in", mode_keyword=False),
-                    "ats6": File(name="ats6", direction="in"),
+                    "tdis6": File(
+                        name="tdis6", label="logical", direction="in", mode_keyword=False
+                    ),
+                    "ats6": File(name="ats6", label="logical", direction="in"),
                 },
             ),
         },
@@ -390,14 +393,18 @@ def test_make_grammar_with_dynamically_named_arrays(tmp_path):
         blocks={
             "options": Block(
                 name="options",
-                fields={"auxiliary": Array(name="auxiliary", dtype="string", shape=["naux"])},
+                fields={
+                    "auxiliary": Array(
+                        name="auxiliary", label="logical", dtype="string", shape=["naux"]
+                    )
+                },
             ),
             "period": Block(
                 name="period",
                 header=BlockHeader(field=Integer(name="iper")),
                 fields={
                     "recharge": Array(name="recharge", dtype="double", shape=["ncpl"]),
-                    "aux": List(name="aux", tagged=True, item=item, shape=["<=auxiliary"]),
+                    "aux": List(name="aux", item=item, shape=["<=auxiliary"]),
                 },
             ),
         },
@@ -454,9 +461,14 @@ def test_make_grammar_names_tagged_valid_strings(tmp_path):
             "options": Block(
                 name="options",
                 fields={
-                    "averaging": String(name="averaging", valid=["logarithmic", "amt-lmk"]),
+                    "averaging": String(
+                        name="averaging", label="logical", valid=["logarithmic", "amt-lmk"]
+                    ),
                     "storage": String(
-                        name="storage", tagged=False, valid=["steady-state", "transient"]
+                        name="storage",
+                        label="logical",
+                        tagged=False,
+                        valid=["steady-state", "transient"],
                     ),
                 },
             )

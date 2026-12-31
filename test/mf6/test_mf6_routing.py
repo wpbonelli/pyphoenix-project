@@ -7,9 +7,9 @@ import sys
 from pathlib import Path
 
 import pytest
-from modflow_devtools.dfns import LocalDfnRegistry
-from modflow_devtools.dfns.schema import File, Keyword, Record, _is_dynamic_key, _leading_tags
-from modflow_devtools.dfns.schema import List as ListField
+from modflow_devtools.spec import File, Keyword, LocalSpecRegistry, Record
+from modflow_devtools.spec import List as ListField
+from modflow_devtools.spec.schema import _is_dynamic_key, _leading_tags
 
 from flopy4.mf6 import spec
 from flopy4.mf6.component import FNAMES
@@ -94,7 +94,7 @@ def test_binding_rows_arent_keyed():
 def generated(dfn_path, tmp_path_factory):
     """Each component's DFN, with the class generated from it: by the DFNs
     at hand, so this holds whichever the tests are given."""
-    dfns = LocalDfnRegistry(path=dfn_path).spec(schema_version="2.0.0.dev3").components
+    dfns = LocalSpecRegistry(path=dfn_path).spec().components
     specs = make_modules(dfns=dfns, outdir=tmp_path_factory.mktemp("routing"), makedirs=True)
     registered = dict(FNAMES)
     loaded = []
@@ -193,7 +193,7 @@ def test_classes_route_as_their_dfns(generated):
             if header.kind != kind or header.index != bool(getattr(block.header.field, "index", 0)):
                 problems.append((*where, "header", header, kind))
             filled = any(a.metadata.get("fill_forward") for a in blocks[name])
-            if filled != bool(block.header.fill_forward):
+            if filled != (block.header.persistence != "none"):
                 problems.append((*where, "fill_forward", filled))
         if spec.computed_fields(cls):
             dims = component.blocks["dimensions"].fields

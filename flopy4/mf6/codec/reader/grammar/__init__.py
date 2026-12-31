@@ -128,10 +128,6 @@ def _to_context(blocks: dict[str, Block]) -> tuple[list[dict], dict[str, object]
 
 def make_grammar(component: Component, outdir: PathLike):
     """Generate a Lark grammar file for a single component."""
-    from modflow_devtools.spec import ComponentBase, convert_component
-
-    if not isinstance(component, ComponentBase):
-        component = convert_component(component)  # type: ignore[arg-type]
     outdir = Path(outdir).expanduser().resolve().absolute()
     env = _get_env()
     template = env.get_template("component.lark.jinja")
