@@ -156,9 +156,9 @@
 {%- endmacro %}
 
 {% macro file_field(name, field) -%}
-{# A name-file entry (mode_keyword false, e.g. sim-nam's "TDIS6 <file>")
+{# A name-file entry (no direction, e.g. sim-nam's "TDIS6 <file>")
    has no FILEIN/FILEOUT. #}
-{{ name }}: "{{ field.name }}"i {% if field.mode_keyword %}"file{{ field.direction }}"i {% endif %}word [_remark] _NL
+{{ name }}: "{{ field.name }}"i {% if field.direction %}"file{{ field.direction }}"i {% endif %}word [_remark] _NL
 {%- endmacro %}
 
 {% macro nested_union(child_name, child) -%}

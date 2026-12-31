@@ -137,15 +137,15 @@ def headers(component: Component) -> dict[str, str]:
     for name, block in (component.blocks or {}).items():
         if block.header is None:
             continue
-        field = block.header.field
+        field = block.header
         index = field.type == "integer" and bool(getattr(field, "index", False))
         parts = [f'"{field.type}"']
         if index:
             parts.append("index=True")
-        if block.header.persistence != "none":
-            parts.append(f'persistence="{block.header.persistence}"')
-        if block.header.empty_clears:
-            parts.append("empty_clears=True")
+        if block.persistence != "none":
+            parts.append(f'persistence="{block.persistence}"')
+        if block.clear_if_empty:
+            parts.append("clear_if_empty=True")
         out[name] = f"Header({', '.join(parts)})"
     return out
 
@@ -169,12 +169,10 @@ def roles(component: Component) -> dict[str, str]:
 
 def fill_forward_blocks(component: Component) -> frozenset[str]:
     """Names of the component's repeating blocks whose header carries forward
-    (``persistence != "none"`` in Layer 3a ``BlockHeader``).
+    (``persistence != "none"``).
     """
     return frozenset(
-        name
-        for name, block in (component.blocks or {}).items()
-        if block.header is not None and block.header.persistence != "none"
+        name for name, block in (component.blocks or {}).items() if block.persistence != "none"
     )
 
 

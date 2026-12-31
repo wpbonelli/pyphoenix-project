@@ -14,7 +14,7 @@ class Hfb(Package):
     ftype: ClassVar[str] = "HFB6"
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True, persistence="replace", empty_clears=True),
+        "period": Header("integer", index=True, persistence="replace", clear_if_empty=True),
     }
 
     @attrs.define
@@ -40,7 +40,7 @@ class Hfb(Package):
         repr=False,
         block="period",
         persistence="replace",
-        empty_clears=True,
+        clear_if_empty=True,
         tagged=False,
         shape=("<=maxhfb",),
     )

@@ -24,7 +24,7 @@ class Drng(Package):
     }
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True, persistence="per_array", empty_clears=True),
+        "period": Header("integer", index=True, persistence="per_array", clear_if_empty=True),
     }
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
@@ -103,7 +103,7 @@ class Drng(Package):
         layered=True,
         netcdf=True,
         persistence="per_array",
-        empty_clears=True,
+        clear_if_empty=True,
         longname="drain elevation",
     )
     cond: Optional[dict[int, FloatArrayLike | None]] = array(
@@ -113,7 +113,7 @@ class Drng(Package):
         layered=True,
         netcdf=True,
         persistence="per_array",
-        empty_clears=True,
+        clear_if_empty=True,
         longname="drain conductance",
     )
     aux: Optional[dict[int, dict[str, FloatArrayLike]]] = array(
@@ -123,7 +123,7 @@ class Drng(Package):
         layered=True,
         netcdf=True,
         persistence="per_array",
-        empty_clears=True,
+        clear_if_empty=True,
         fk="options.auxiliary",
         longname="drain auxiliary variable iaux",
     )

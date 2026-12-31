@@ -128,7 +128,7 @@ def _following_dfn(f) -> list[str]:
     second = members[1]
     if isinstance(second, Keyword):
         return [t.lower() for t in [second.name, *second.aliases]]
-    if isinstance(second, File) and second.mode_keyword and second.direction:
+    if isinstance(second, File) and second.direction:
         return [f"file{second.direction}"]
     return []
 
@@ -189,11 +189,11 @@ def test_classes_route_as_their_dfns(generated):
                     problems.append((*where, "header not in the DFN"))
                 continue
             header = cls.headers[name]
-            kind = block.header.field.type
-            if header.kind != kind or header.index != bool(getattr(block.header.field, "index", 0)):
+            kind = block.header.type
+            if header.kind != kind or header.index != bool(getattr(block.header, "index", 0)):
                 problems.append((*where, "header", header, kind))
             filled = any(a.metadata.get("fill_forward") for a in blocks[name])
-            if filled != (block.header.persistence != "none"):
+            if filled != (block.persistence != "none"):
                 problems.append((*where, "fill_forward", filled))
         if spec.computed_fields(cls):
             dims = component.blocks["dimensions"].fields

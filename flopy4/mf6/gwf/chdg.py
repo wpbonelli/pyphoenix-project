@@ -23,7 +23,7 @@ class Chdg(Package):
     }
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True, persistence="per_array", empty_clears=True),
+        "period": Header("integer", index=True, persistence="per_array", clear_if_empty=True),
     }
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
@@ -90,7 +90,7 @@ class Chdg(Package):
         layered=True,
         netcdf=True,
         persistence="per_array",
-        empty_clears=True,
+        clear_if_empty=True,
         longname="head value assigned to constant head",
     )
     aux: Optional[dict[int, dict[str, FloatArrayLike]]] = array(
@@ -100,7 +100,7 @@ class Chdg(Package):
         layered=True,
         netcdf=True,
         persistence="per_array",
-        empty_clears=True,
+        clear_if_empty=True,
         fk="options.auxiliary",
         longname="constant head auxiliary variable iaux",
     )

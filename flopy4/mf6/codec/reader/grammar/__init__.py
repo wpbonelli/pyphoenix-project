@@ -59,7 +59,7 @@ def _to_context(blocks: dict[str, Block]) -> tuple[list[dict], dict[str, object]
     all_fields = {}
 
     for block_name, block in blocks.items():
-        header = block.header.field if block.header is not None else None
+        header = block.header
         has_index = header is not None and not isinstance(header, Record)
         if isinstance(header, Record):
             all_fields[header.name] = header

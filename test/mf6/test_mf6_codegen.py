@@ -29,7 +29,6 @@ from modflow_devtools.spec import (
     LocalSpecRegistry,
     Record,
     String,
-    Union,
 )
 
 from flopy4.mf6.component import FNAMES
@@ -1055,7 +1054,7 @@ def test_check_mixins_rejects_unknown_component(all_dfns):
 
 @pytest.mark.parametrize(
     "selector,match",
-    [("bogus", "matches no component"), ("model", "no component_ftype")],
+    [("bogus", "matches no component"), ("model", "no ftype column")],
 )
 def test_link_selector_errors(all_dfns, selector, match):
     sim = all_dfns["sim-nam"].model_copy(deep=True)
@@ -1086,7 +1085,7 @@ def test_binding_row_column_without_role(all_dfns):
     sim = all_dfns["sim-nam"].model_copy(deep=True)
     row = sim.blocks["exchanges"].fields["exchanges"].item.fields
     row["exgmnameb"].fk = None
-    row["exgfile"].hosts.pop("model2", None)
+    row["exgfile"].columns.pop("model2")
     with pytest.raises(ValueError, match="no role for column 'exgmnameb'"):
         build_component_spec(sim, root=Path("/fake"), dfns=all_dfns)
 
@@ -1290,13 +1289,10 @@ def test_tagged_record_list_roundtrip(tmp_path, monkeypatch):
                         name="scalerecord",
                         optional=True,
                         label="logical",
-                        item=Record(
-                            name="scalerecord",
-                            fields={
-                                "scale": Keyword(name="scale"),
-                                "factor": Double(name="factor", tagged=False),
-                            },
-                        ),
+                        fields={
+                            "scale": Keyword(name="scale"),
+                            "factor": Double(name="factor", tagged=False),
+                        },
                     ),
                 },
             ),
@@ -1349,10 +1345,7 @@ def test_union_list_outside_period_roundtrip(tmp_path, monkeypatch):
                         name="settings",
                         optional=True,
                         label="logical",
-                        item=Union(
-                            name="setting",
-                            arms={"raterecord": arm("rate"), "stagerecord": arm("stage")},
-                        ),
+                        arms={"raterecord": arm("rate"), "stagerecord": arm("stage")},
                     ),
                 },
             ),

@@ -18,7 +18,7 @@ class Prp(Package):
     multi_package: ClassVar[bool] = True
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True, persistence="replace", empty_clears=True),
+        "period": Header("integer", index=True, persistence="replace", clear_if_empty=True),
     }
 
     legacy_kwargs: ClassVar[dict[str, Legacy]] = {
@@ -187,7 +187,7 @@ class Prp(Package):
         repr=False,
         block="period",
         persistence="replace",
-        empty_clears=True,
+        clear_if_empty=True,
     )
 
 

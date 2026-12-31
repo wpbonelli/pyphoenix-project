@@ -1175,6 +1175,30 @@ def check_mixins(dfns: Mapping[str, Component]) -> None:
         raise ValueError(f"MIXINS keys match no DFN component: {unknown}")
 
 
+# What a row's columns mean to the child its file column names, for rows that
+# aren't name file entries: SSM's sources, and LAK's and SFR's tables.
+_ROW_ATTRS = {"flow_package": "pname", "mixed": "mixed", "feature": "ifno"}
+
+
+def _ftype_column(link: File) -> str | None:
+    """The column naming a linked file's type, if any."""
+    return (link.columns or {}).get("ftype")
+
+
+def _hosts(link: File, row: Mapping[str, FieldV3]) -> dict[str, str]:
+    """The attributes of a linked file's component held by other columns of
+    its row, mapped to those columns."""
+    if _ftype_column(link) is None:
+        return {attr: col for attr, col in _ROW_ATTRS.items() if col in row}
+    hosts = {attr: col for attr, col in (link.columns or {}).items() if attr != "ftype"}
+    for col, f in row.items():
+        if getattr(f, "pk", None):
+            hosts["name"] = col
+        elif isinstance(f, Array) and f.fk is not None:
+            hosts[f.fk.block] = col  # a solution's models
+    return hosts
+
+
 def _find_link(f: FieldV3) -> tuple[str, File, bool] | None:
     """The first linked file in a top-level field (itself, a record's member
     or a list's column), its path, and whether the rest of its record or row
@@ -1203,8 +1227,8 @@ def resolve_link(
     dfns: Mapping[str, Component] | None,
     by_content: bool = False,
 ) -> list[str]:
-    """The concrete components a link can target. Several need a
-    component_ftype to pick one, unless the file's content does
+    """The concrete components a link can target. Several need an ftype
+    column to pick one, unless the file's content does
     (``by_content``: SSM's SPC6 file is a utl-spca if it reads arrays)."""
     assert link.component is not None
     selectors = [link.component] if isinstance(link.component, str) else link.component
@@ -1222,10 +1246,10 @@ def resolve_link(
         ]
     if not found:
         raise ValueError(f"{component.name}.{path}: {link.component!r} matches no component")
-    if len(found) > 1 and link.component_ftype is None and not by_content:
+    if len(found) > 1 and _ftype_column(link) is None and not by_content:
         raise ValueError(
             f"{component.name}.{path}: {link.component!r} matches {found}, "
-            "but there is no component_ftype to choose between them"
+            "but there is no ftype column to choose between them"
         )
     return found
 
@@ -1233,7 +1257,7 @@ def resolve_link(
 def _has_class(target: str, link: File, dfns: Mapping[str, Component] | None) -> bool:
     """Whether flopy4 has a class for a link's target: a hand-written base
     for a family picked per row, otherwise a generated module."""
-    if link.component_ftype is not None:
+    if _ftype_column(link) is not None:
         c = dfns[target] if dfns is not None else None
         return c is not None and bool({c.type, getattr(c, "subtype", None)} & set(_CHILD_BASES))
     return _has_module(target)
@@ -1260,10 +1284,10 @@ def _child_link(
     if (found := _find_link(f)) is None:
         return None
     path, link, file_only = found
-    if not file_only and link.component_ftype is None:
+    if not file_only and _ftype_column(link) is None:
         return None
     targets = resolve_link(component, path, link, dfns)
-    if filters.is_model_nam(component.name) and link.component_ftype is not None:
+    if filters.is_model_nam(component.name) and _ftype_column(link) is not None:
         return link, targets  # a field per package type, see _model_package_specs
     if not all(_has_class(t, link, dfns) for t in targets):
         return None
@@ -1297,12 +1321,13 @@ def _column_children(
     if (found := _find_link(f)) is None:
         return {}
     path, link, file_only = found
-    if file_only or link.component_ftype is not None or "." not in path:
+    if file_only or _ftype_column(link) is not None or "." not in path:
         return {}  # the list itself is the child (see _child_link)
     targets = resolve_link(component, path, link, dfns, by_content=True)
     if not all(_has_class(t, link, dfns) for t in targets):
         return {}
-    return {path.split(".", 1)[1]: (targets, link.hosts)}
+    row = f.item.fields if isinstance(f.item, Record) else {}
+    return {path.split(".", 1)[1]: (targets, _hosts(link, row))}
 
 
 def _arm_column_children(
@@ -1310,13 +1335,14 @@ def _arm_column_children(
 ) -> dict[str, tuple[list[str], dict[str, str] | None]]:
     """A list's file columns naming components, from a union's arms."""
     children: dict[str, tuple[list[str], dict[str, str] | None]] = {}
+    row = f.item.fields if isinstance(f.item, Record) else {}
     for arm in union.arms.values():
         for name, m in (arm.fields or {}).items() if isinstance(arm, Record) else ():
             if not (isinstance(m, File) and m.component):
                 continue
             targets = resolve_link(component, f"{f.name}.{name}", m, dfns, by_content=True)
             if all(_has_class(t, m, dfns) for t in targets):
-                children[name] = (targets, m.hosts)
+                children[name] = (targets, _hosts(m, {**row, **arm.fields}))
     return children
 
 
@@ -1350,9 +1376,9 @@ def _child_field_spec(
     dfns: Mapping[str, Component] | None,
 ) -> tuple[FieldSpec, list[str]]:
     """The child field standing in for a linked field, and its imports."""
-    if link.component_ftype is not None:
+    if _ftype_column(link) is not None:
         if not filters.is_list_field(f):
-            raise ValueError(f"{component.name}.{f.name}: component_ftype outside a list")
+            raise ValueError(f"{component.name}.{f.name}: ftype column outside a list")
         assert dfns is not None  # resolve_link needed them
         bases = {_child_base(dfns[t]) for t in targets}
         if len(bases) != 1:
@@ -1375,7 +1401,7 @@ def _child_field_spec(
         keyword = next(m.name for m in members if isinstance(m, KeywordField))
         direction = next(m.direction for m in members if isinstance(m, File))
         args += f', keyword="{keyword}", direction="{direction}"'
-    elif isinstance(f, File) and not f.mode_keyword:  # KEYWORD <file>, e.g. TDIS6
+    elif isinstance(f, File) and f.direction is None:  # KEYWORD <file>, e.g. TDIS6
         args += f', keyword="{f.name}"'
     if block_name == "options" and (opt_label := _option_label(component, f.name)):
         args += f', option_label="{opt_label}"'
@@ -1444,16 +1470,16 @@ def _legacy_kwargs(component: Component) -> dict[str, str]:
 
 def _row_columns(component: Component, f: FieldV3, link: File) -> tuple[str, ...]:
     """The child attribute each column of a binding row holds (see
-    `flopy4.mf6.converter.binding`), derived from Layer 3a ``File.hosts``:
-    ``ftype`` for ``component_ftype``, ``filename`` for the file field,
+    `flopy4.mf6.converter.binding`), by the file's
+    ``columns`` and the others' keys: ``ftype`` for the file type, ``filename`` for the file field,
     ``name`` for a column hosted as logical ``"name"``, and the column's
     Python name for any other hosted column (exchange model references,
     solution models)."""
     assert isinstance(f, ListField) and isinstance(f.item, Record)
-    col_to_logical = {col: logical for logical, col in (link.hosts or {}).items()}
+    col_to_logical = {col: logical for logical, col in _hosts(link, f.item.fields).items()}
     columns = []
     for name, m in (f.item.fields or {}).items():
-        if name == link.component_ftype:
+        if name == _ftype_column(link):
             columns.append("ftype")
         elif m is link:
             columns.append("filename")
@@ -1470,7 +1496,7 @@ def _hosted_bindings(
     component: Component, dfns: Mapping[str, Component]
 ) -> list[tuple[Component, Record, File]]:
     """Return every parent ``(parent, row_record, file_field)`` hosting
-    logical attributes for ``component`` via Layer 3a ``File.hosts``."""
+    attributes of ``component`` (see _hosts)."""
     found: list[tuple[Component, Record, File]] = []
     for parent in dfns.values():
         if not _is_child_of(component, parent):
@@ -1485,9 +1511,9 @@ def _hosted_bindings(
                 records.extend(arm for arm in f.item.arms.values() if isinstance(arm, Record))
             for rec in records:
                 for col_name, m in (rec.fields or {}).items():
-                    if not (isinstance(m, File) and m.component and m.hosts):
+                    if not (isinstance(m, File) and m.component and _hosts(m, rec.fields)):
                         continue
-                    by_content = m.component_ftype is None
+                    by_content = _ftype_column(m) is None
                     if component.name in resolve_link(
                         parent, f"{f.name}.{col_name}", m, dfns, by_content=by_content
                     ):
@@ -1498,8 +1524,8 @@ def _hosted_bindings(
 def _hosted_specs(
     component: Component, dfns: Mapping[str, Component] | None
 ) -> tuple[list[FieldSpec], list[str]]:
-    """Generate ``hosts``-backed attributes on ``component`` uniformly from
-    Layer 3a ``File.hosts`` bindings.
+    """Generate the attributes of ``component`` held by its parent's row
+    (see _hosts).
 
     Name-file model references (``sim-nam.exchanges`` -> ``Exchange``,
     ``sim-nam.solutiongroup`` -> ``Solution``) become ``reference(...)``
@@ -1515,13 +1541,13 @@ def _hosted_specs(
     seen_hosted: set[str] = set()
     for parent, rec, link in _hosted_bindings(component, dfns):
         rec_fields = rec.fields or {}
-        for logical_attr, col_name in (link.hosts or {}).items():
+        for logical_attr, col_name in _hosts(link, rec_fields).items():
             if logical_attr == "name":
                 continue  # Component.name already holds the child's name
             m = rec_fields.get(col_name)
             if m is None:
                 continue
-            if link.component_ftype is not None:
+            if _ftype_column(link) is not None:
                 # Name-file binding row (sim-nam exchanges / solutiongroup)
                 py_name = filters.safe_name(col_name)
                 if py_name in seen_hosted:
@@ -1663,7 +1689,7 @@ def build_component_spec(
     dfns: Mapping[str, Component] | None = None,
 ) -> ComponentSpec:
     """Build all template context for a component. `dfns`, all the
-    components, resolves links and ``hosts`` bindings to other components."""
+    components, resolves links to other components."""
     derived_dims = filters.derived_dims(component)
     all_fields = [
         (block_name, filters.canonical_shape(f, derived_dims))
@@ -1678,9 +1704,9 @@ def build_component_spec(
     # (confirmed against the real DFN corpus: period/solutiongroup headers
     # are integer, utl-tas's time header is the only double one).
     _repeating_blocks: dict[str, str] = {
-        name: filters._SCALAR_PY_TYPES[type(block.header.field)]
+        name: filters._SCALAR_PY_TYPES[type(block.header)]
         for name, block in (component.blocks or {}).items()
-        if block.header is not None and type(block.header.field) in filters._SCALAR_PY_TYPES
+        if type(block.header) in filters._SCALAR_PY_TYPES
     }
     # Repeating blocks whose missing occurrences reuse the prior one's
     # values (period) -- see filters.fill_forward_blocks. Their contents
@@ -1693,16 +1719,11 @@ def build_component_spec(
             f"found {sorted(_fill_forward_blocks)}"
         )
     _ff_block = next(iter(_fill_forward_blocks), None)
-    _ff_header = (
-        component.blocks[_ff_block].header
-        if _ff_block is not None and component.blocks and _ff_block in component.blocks
-        else None
-    )
     _ff_persistence_meta: dict[str, Any] = {}
-    if _ff_header is not None and _ff_header.persistence != "none":
-        _ff_persistence_meta["persistence"] = _ff_header.persistence
-        if _ff_header.empty_clears:
-            _ff_persistence_meta["empty_clears"] = True
+    if _ff_block is not None and component.blocks:
+        _ff_persistence_meta["persistence"] = component.blocks[_ff_block].persistence
+        if component.blocks[_ff_block].clear_if_empty:
+            _ff_persistence_meta["clear_if_empty"] = True
     else:
         _ff_persistence_meta["fill_forward"] = True
 
@@ -1810,7 +1831,7 @@ def build_component_spec(
 
         if f.name in child_fields:
             link, targets = links[f.name]
-            if filters.is_model_nam(component.name) and link.component_ftype is not None:
+            if filters.is_model_nam(component.name) and _ftype_column(link) is not None:
                 assert dfns is not None  # resolve_link needed them
                 row = _row_columns(component, f, link)
                 specs, child_imports = _model_package_specs(
@@ -2027,12 +2048,12 @@ def build_component_spec(
             item_unions.append(_union)
         _meta: dict = {"block": bp.block_name, **_untagged(_list_field)}
         _header = component.blocks[bp.block_name].header
-        if _header is not None and isinstance(_header.field, Record):
+        if isinstance(_header, Record):
             # The block repeats under a record header: a list of block
             # classes, each holding its header and the block's list.
             _header_specs, _header_elem, _ = _build_list_item_specs(
-                ListField(name=_header.field.name, item=_header.field),
-                pascal_name(_header.field.name),
+                ListField(name=_header.name, fields=_header.fields),
+                pascal_name(_header.name),
                 _inner_class_names,
             )
             block_item_classes.extend(_header_specs)
@@ -2041,7 +2062,7 @@ def build_component_spec(
             block_classes.append(
                 BlockClassSpec(
                     class_name=_block_cls,
-                    header=_header.field.name,
+                    header=_header.name,
                     header_class=_header_elem,
                     list_name=_list_field.name,
                     list_elem=_elem,

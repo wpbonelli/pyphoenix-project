@@ -222,7 +222,7 @@ def string(
     empty_is_none: bool = False,
     fill_forward: bool = False,
     persistence: PeriodPersistence | None = None,
-    empty_clears: bool = False,
+    clear_if_empty: bool = False,
     valid: tuple[str, ...] = (),
     **kwargs: Unpack[FieldKwargs],
 ) -> Any:
@@ -252,7 +252,7 @@ def string(
         rule=rule,
         fill_forward=fill_forward,
         persistence=persistence,
-        empty_clears=empty_clears,
+        clear_if_empty=clear_if_empty,
         valid=valid,
     )
 
@@ -336,7 +336,7 @@ def array(
     time_series: bool = False,
     fill_forward: bool = False,
     persistence: PeriodPersistence | None = None,
-    empty_clears: bool = False,
+    clear_if_empty: bool = False,
     **kwargs: Unpack[FieldKwargs],
 ) -> Any:
     """An array, of the dimensions ``shape`` names: a component's grid array
@@ -378,7 +378,7 @@ def array(
         time_series=time_series,
         fill_forward=fill_forward,
         persistence=persistence,
-        empty_clears=empty_clears,
+        clear_if_empty=clear_if_empty,
     )
 
 
@@ -387,7 +387,7 @@ def list_(
     shape: tuple[str, ...] = (),
     fill_forward: bool = False,
     persistence: PeriodPersistence | None = None,
-    empty_clears: bool = False,
+    clear_if_empty: bool = False,
     write_if_empty: bool = False,
     dim_required: bool = False,
     **kwargs: Unpack[FieldKwargs],
@@ -414,7 +414,7 @@ def list_(
         shape=shape,
         fill_forward=fill_forward,
         persistence=persistence,
-        empty_clears=empty_clears,
+        clear_if_empty=clear_if_empty,
         write_if_empty=write_if_empty,
         dim_required=dim_required,
     )
@@ -749,7 +749,7 @@ class Header(NamedTuple):
     kind: str
     index: bool = False  # type: ignore[assignment]
     persistence: PeriodPersistence = "none"
-    empty_clears: bool = False
+    clear_if_empty: bool = False
 
 
 class Role(NamedTuple):

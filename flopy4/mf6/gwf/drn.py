@@ -26,7 +26,7 @@ class Drn(Package):
     }
 
     headers: ClassVar[dict[str, Header]] = {
-        "period": Header("integer", index=True, persistence="replace", empty_clears=True),
+        "period": Header("integer", index=True, persistence="replace", clear_if_empty=True),
     }
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
@@ -107,7 +107,7 @@ class Drn(Package):
         repr=False,
         block="period",
         persistence="replace",
-        empty_clears=True,
+        clear_if_empty=True,
         tagged=False,
     )
 

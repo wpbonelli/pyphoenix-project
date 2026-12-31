@@ -11,7 +11,6 @@ from modflow_devtools.download import download_and_unzip
 from modflow_devtools.spec import (
     Array,
     Block,
-    BlockHeader,
     Double,
     Integer,
     Keyword,
@@ -732,7 +731,7 @@ def test_typed_grammar_repeating_block_double_header(tmp_path):
         blocks={
             "time": Block(
                 name="time",
-                header=BlockHeader(field=Double(name="time_from_model_start")),
+                header=Double(name="time_from_model_start"),
                 fields={"x": Array(name="x", dtype="double", shape=["nodes"])},
             ),
         },

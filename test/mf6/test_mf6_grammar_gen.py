@@ -2,7 +2,6 @@ import pytest
 from modflow_devtools.spec import (
     Array,
     Block,
-    BlockHeader,
     Double,
     File,
     Integer,
@@ -167,14 +166,11 @@ def test_make_grammar_with_tagged_list(tmp_path):
                         name="ts_filerecord",
                         label="layout",
                         optional=True,
-                        item=Record(
-                            name="ts_filerecord",
-                            fields={
-                                "ts6": Keyword(name="ts6"),
-                                "filein": Keyword(name="filein"),
-                                "ts6_filename": String(name="ts6_filename", tagged=False),
-                            },
-                        ),
+                        fields={
+                            "ts6": Keyword(name="ts6"),
+                            "filein": Keyword(name="filein"),
+                            "ts6_filename": String(name="ts6_filename", tagged=False),
+                        },
                     ),
                 },
             ),
@@ -202,18 +198,16 @@ def test_make_grammar_with_period_block(tmp_path):
             ),
             "period": Block(
                 name="period",
-                header=BlockHeader(field=Integer(name="iper"), persistence="replace"),
+                header=Integer(name="iper"),
+                persistence="replace",
                 fields={
                     "stress_period_data": List(
                         name="stress_period_data",
                         shape=["maxbound"],
-                        item=Record(
-                            name="stress_period_data",
-                            fields={
-                                "q": Double(name="q", tagged=False),
-                                "aux": Double(name="aux", tagged=False),
-                            },
-                        ),
+                        fields={
+                            "q": Double(name="q", tagged=False),
+                            "aux": Double(name="aux", tagged=False),
+                        },
                     )
                 },
             ),
@@ -247,15 +241,13 @@ def test_make_grammar_with_named_subfields(tmp_path):
         blocks={
             "period": Block(
                 name="period",
-                header=BlockHeader(field=Integer(name="iper"), persistence="replace"),
+                header=Integer(name="iper"),
+                persistence="replace",
                 fields={
                     "stress_period_data": List(
                         name="stress_period_data",
                         shape=["maxbound"],
-                        item=Record(
-                            name="stress_period_data",
-                            fields={"recharge": Double(name="recharge", tagged=False)},
-                        ),
+                        fields={"recharge": Double(name="recharge", tagged=False)},
                     )
                 },
             ),
@@ -282,30 +274,28 @@ def test_make_grammar_with_oc_style_records(tmp_path):
         blocks={
             "period": Block(
                 name="period",
-                header=BlockHeader(field=Integer(name="iper"), persistence="replace"),
+                header=Integer(name="iper"),
+                persistence="replace",
                 fields={
                     "output": List(
                         name="output",
-                        item=Union(
-                            name="output",
-                            arms={
-                                "saverecord": Record(
-                                    name="saverecord",
-                                    fields={
-                                        "save": Keyword(name="save"),
-                                        "rtype": String(name="rtype", tagged=False),
-                                        "ocsetting": Union(
-                                            name="ocsetting",
-                                            arms={
-                                                "all": Keyword(name="all"),
-                                                "first": Keyword(name="first"),
-                                                "last": Keyword(name="last"),
-                                            },
-                                        ),
-                                    },
-                                ),
-                            },
-                        ),
+                        arms={
+                            "saverecord": Record(
+                                name="saverecord",
+                                fields={
+                                    "save": Keyword(name="save"),
+                                    "rtype": String(name="rtype", tagged=False),
+                                    "ocsetting": Union(
+                                        name="ocsetting",
+                                        arms={
+                                            "all": Keyword(name="all"),
+                                            "first": Keyword(name="first"),
+                                            "last": Keyword(name="last"),
+                                        },
+                                    ),
+                                },
+                            ),
+                        },
                     )
                 },
             )
@@ -342,7 +332,7 @@ def test_make_grammar_with_untagged_array(tmp_path):
         blocks={
             "time": Block(
                 name="time",
-                header=BlockHeader(field=Double(name="time_from_model_start")),
+                header=Double(name="time_from_model_start"),
                 fields={"vals": Array(name="vals", dtype="double", shape=["n"], tagged=False)},
             ),
             "griddata": Block(
@@ -366,9 +356,7 @@ def test_make_grammar_with_file_fields(tmp_path):
             "options": Block(
                 name="options",
                 fields={
-                    "tdis6": File(
-                        name="tdis6", label="logical", direction="in", mode_keyword=False
-                    ),
+                    "tdis6": File(name="tdis6", label="logical", component="sim-tdis"),
                     "ats6": File(name="ats6", label="logical", direction="in"),
                 },
             ),
@@ -381,13 +369,10 @@ def test_make_grammar_with_file_fields(tmp_path):
 
 
 def test_make_grammar_with_dynamically_named_arrays(tmp_path):
-    item = Record(
-        name="aux",
-        fields={
-            "auxname": String(name="auxname", tagged=False, fk="options.auxiliary", dynamic=True),
-            "aux": Array(name="aux", dtype="double", shape=["ncpl"], tagged=False),
-        },
-    )
+    columns = {
+        "auxname": String(name="auxname", tagged=False, fk="options.auxiliary", dynamic=True),
+        "aux": Array(name="aux", dtype="double", shape=["ncpl"], tagged=False),
+    }
     dfn = Package(
         name="test-named-arrays",
         blocks={
@@ -401,10 +386,10 @@ def test_make_grammar_with_dynamically_named_arrays(tmp_path):
             ),
             "period": Block(
                 name="period",
-                header=BlockHeader(field=Integer(name="iper")),
+                header=Integer(name="iper"),
                 fields={
                     "recharge": Array(name="recharge", dtype="double", shape=["ncpl"]),
-                    "aux": List(name="aux", item=item, shape=["<=auxiliary"]),
+                    "aux": List(name="aux", fields=columns, shape=["<=auxiliary"]),
                 },
             ),
         },
@@ -423,20 +408,17 @@ def test_make_grammar_with_record_header(tmp_path):
             "binary": Keyword(name="binary", optional=True),
         },
     )
-    row = Record(
-        name="continuous",
-        fields={
-            "obsname": String(name="obsname", tagged=False),
-            "obstype": String(name="obstype", tagged=False),
-        },
-    )
+    columns = {
+        "obsname": String(name="obsname", tagged=False),
+        "obstype": String(name="obstype", tagged=False),
+    }
     dfn = Package(
         name="test-header",
         blocks={
             "continuous": Block(
                 name="continuous",
-                header=BlockHeader(field=header),
-                fields={"continuous": List(name="continuous", item=row)},
+                header=header,
+                fields={"continuous": List(name="continuous", fields=columns)},
             ),
         },
     )
