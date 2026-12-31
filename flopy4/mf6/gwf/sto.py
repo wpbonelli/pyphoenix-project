@@ -36,19 +36,15 @@ class Sto(Package):
         block="options",
         optional=True,
         option_label="layout",
-        affects_values=True,
         longname="keyword to indicate SS is read as storage coefficient",
     )
     ss_confined_only: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="keyword to indicate specific storage only applied under confined conditions",
     )
-    tvs: Optional[Tvs] = child(
-        block="options", keyword="tvs6", direction="in", option_label="logical"
-    )
+    tvs: Optional[Tvs] = child(block="options", keyword="tvs6", direction="in")
     export_array_ascii: bool = keyword(
         default=False,
         block="options",

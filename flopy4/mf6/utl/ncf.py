@@ -18,14 +18,12 @@ class Ncf(NcfMethods, Package):
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="CRS well-known text (WKT1) string",
     )
     crs_wkt: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="CRS well-known text (WKT2) string",
     )
     deflate: Optional[int] = integer(

@@ -130,7 +130,6 @@ class Gwf(GwfMethods, ModelMethods, Model):
         default=None,
         converter=Newtonoptions.convert,
         block="options",
-        option_label="logical",
     )
     netcdf_mesh2d_file: Optional[Path] = file(
         default=None,

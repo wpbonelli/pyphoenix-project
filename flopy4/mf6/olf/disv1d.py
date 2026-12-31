@@ -36,7 +36,6 @@ class Disv1d(DimsProviderMethods, Package):
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="model length units",
     )
     nogrb: bool = keyword(
@@ -59,21 +58,18 @@ class Disv1d(DimsProviderMethods, Package):
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="x-position origin of the model grid coordinate system",
     )
     yorigin: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="y-position origin of the model grid coordinate system",
     )
     angrot: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="rotation angle",
     )
     export_array_ascii: bool = keyword(
@@ -87,7 +83,6 @@ class Disv1d(DimsProviderMethods, Package):
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="CRS user input string",
     )
     nodes: Optional[int] = integer(

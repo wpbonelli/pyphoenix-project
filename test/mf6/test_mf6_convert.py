@@ -293,7 +293,7 @@ def test_xarray_option_label_separation():
 
 
 def test_tier_e_logical_diff():
-    """logical_diff ignores directive/layout options and filenames, catches logical changes."""
+    """logical_diff ignores directive options and filenames, catches logical changes."""
     gwf_a = _gwf()
     Npf(parent=gwf_a, k=1.0, save_flows=True, save_specific_discharge=True, filename="a.npf")
     Wel(

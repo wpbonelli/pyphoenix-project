@@ -60,14 +60,12 @@ class Cdb(Package):
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
-        option_label="logical",
         longname="keyword to specify aux variables",
     )
     boundnames: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,

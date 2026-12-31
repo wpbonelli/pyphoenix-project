@@ -30,7 +30,6 @@ class Fmi(Package):
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="correct for flow imbalance",
     )
     packagedata: Optional[list[Packagedata]] = list_(

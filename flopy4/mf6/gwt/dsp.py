@@ -17,14 +17,12 @@ class Dsp(Package):
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="deactivate xt3d",
     )
     xt3d_rhs: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="xt3d on right-hand side",
     )
     export_array_ascii: bool = keyword(

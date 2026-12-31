@@ -43,7 +43,6 @@ class Tvs(Package):
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="deactivate storage change integration",
     )
     print_input: bool = keyword(
@@ -54,12 +53,7 @@ class Tvs(Package):
         longname="print input to listing file",
     )
     ts: list[Ts] = child(
-        block="options",
-        keyword="ts6",
-        direction="in",
-        option_label="logical",
-        affects_values=True,
-        default=attrs.Factory(list),
+        block="options", keyword="ts6", direction="in", default=attrs.Factory(list)
     )
     stress_period_data: Optional[dict[int, list[StressPeriodData]]] = list_(
         default=None,

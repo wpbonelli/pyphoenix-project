@@ -626,7 +626,6 @@ def field_metadata(
     f: FieldV3,
     block_name: str,
     option_label: str | None = None,
-    affects_values: bool = False,
 ) -> dict:
     """Build the field function's kwargs for a field (see field_function).
 
@@ -662,8 +661,6 @@ def field_metadata(
         kw["keyword"] = keywords[0].lower()
     if option_label is not None:
         kw["option_label"] = option_label
-    if affects_values:
-        kw["affects_values"] = True
     if longname := getattr(f, "longname", None):
         # DFN longname text escapes underscores for LaTeX rendering (e.g.
         # AUTO\_FLOW\_REDUCE); harmless in the .dfn but `\_` isn't a valid
@@ -723,7 +720,6 @@ def field_call(
     block_name: str,
     linked_dim: bool = False,
     option_label: str | None = None,
-    affects_values: bool = False,
 ) -> str:
     """Return the field function call string for a field (see field_function).
 
@@ -737,9 +733,7 @@ def field_call(
     """
     if is_file_list(f):
         # Same metadata as a single file record (keyword, direction).
-        item_kw = field_metadata(
-            f.item, block_name, option_label=option_label, affects_values=affects_values
-        )
+        item_kw = field_metadata(f.item, block_name, option_label=option_label)
         kw = {"block": item_kw.pop("block")}
         if f.optional:
             kw["optional"] = True
@@ -749,7 +743,7 @@ def field_call(
         lines += [_wrap_kwarg_line(k, v) for k, v in kw.items()]
         lines.append("    )")
         return "\n".join(lines)
-    kw = field_metadata(f, block_name, option_label=option_label, affects_values=affects_values)
+    kw = field_metadata(f, block_name, option_label=option_label)
     # A plain (non-computed) required maxbound defaults to 0, like the
     # computed one. An optional one (READARRAYGRID packages: CHDG, WELG, ...)
     # keeps the DFN default (None) so it's omitted unless set -- MF6 then

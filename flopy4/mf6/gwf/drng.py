@@ -40,23 +40,18 @@ class Drng(Package):
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
-        option_label="logical",
         longname="keyword to specify aux variables",
     )
     auxmultname: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
-        affects_values=True,
         longname="name of auxiliary variable for multiplier",
     )
     auxdepthname: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
-        affects_values=True,
         longname="name of auxiliary variable for drainage depth",
     )
     print_input: bool = keyword(
@@ -87,7 +82,6 @@ class Drng(Package):
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
     )
     export_array_netcdf: bool = keyword(
         default=False,

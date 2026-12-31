@@ -17,6 +17,7 @@ class Api(Package):
 
     roles: ClassVar[dict[str, Role]] = {
         "bound": Role(bound="maxbound"),
+        "mover_provider": Role(bound="maxbound", when="mover"),
     }
 
     observations: ClassVar[dict[str, tuple[tuple[str, ...], ...]]] = {
@@ -28,7 +29,6 @@ class Api(Package):
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
@@ -53,6 +53,11 @@ class Api(Package):
     )
     obs: Optional[Obs] = child(
         block="options", keyword="obs6", direction="in", option_label="directive"
+    )
+    mover: bool = keyword(
+        default=False,
+        block="options",
+        optional=True,
     )
     maxbound: Optional[int] = integer(
         default=0,

@@ -33,12 +33,7 @@ class Spca(Package):
         longname="print input to listing file",
     )
     tas: list[Tas] = child(
-        block="options",
-        keyword="tas6",
-        direction="in",
-        option_label="logical",
-        affects_values=True,
-        default=attrs.Factory(list),
+        block="options", keyword="tas6", direction="in", default=attrs.Factory(list)
     )
     concentration: Optional[dict[int, FloatArrayLike | TimeArraySeriesRef]] = array(
         default=None,

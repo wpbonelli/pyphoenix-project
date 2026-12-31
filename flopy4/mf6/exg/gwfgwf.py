@@ -53,14 +53,12 @@ class Gwfgwf(Exchange):
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
-        option_label="logical",
         longname="keyword to specify aux variables",
     )
     boundnames: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
@@ -87,35 +85,27 @@ class Gwfgwf(Exchange):
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="conductance weighting option",
     )
     cvoptions: Optional[Cvoptions] = record(
         default=None,
         converter=Cvoptions.convert,
         block="options",
-        option_label="logical",
     )
     newton: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="keyword to activate Newton-Raphson",
     )
     xt3d: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="keyword to activate XT3D",
     )
-    gnc: Optional[Gnc] = child(
-        block="options", keyword="gnc6", direction="in", option_label="logical"
-    )
-    mvr: Optional[Mvr] = child(
-        block="options", keyword="mvr6", direction="in", option_label="logical"
-    )
+    gnc: Optional[Gnc] = child(block="options", keyword="gnc6", direction="in")
+    mvr: Optional[Mvr] = child(block="options", keyword="mvr6", direction="in")
     obs: Optional[Obs] = child(
         block="options", keyword="obs6", direction="in", option_label="directive"
     )

@@ -113,7 +113,6 @@ class Lkt(Package):
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="keyword to specify name of corresponding flow package",
     )
     auxiliary: Optional[NDArray[np.str_]] = array(
@@ -121,21 +120,18 @@ class Lkt(Package):
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
-        option_label="logical",
         longname="keyword to specify aux variables",
     )
     flow_package_auxiliary_name: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="keyword to specify name of concentration auxiliary variable in flow package",
     )
     boundnames: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
@@ -193,12 +189,7 @@ class Lkt(Package):
         option_label="directive",
     )
     ts: list[Ts] = child(
-        block="options",
-        keyword="ts6",
-        direction="in",
-        option_label="logical",
-        affects_values=True,
-        default=attrs.Factory(list),
+        block="options", keyword="ts6", direction="in", default=attrs.Factory(list)
     )
     obs: Optional[Obs] = child(
         block="options", keyword="obs6", direction="in", option_label="directive"

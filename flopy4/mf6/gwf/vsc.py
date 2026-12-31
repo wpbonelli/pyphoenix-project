@@ -26,42 +26,36 @@ class Vsc(Package):
         default=1.0,
         block="options",
         optional=True,
-        option_label="logical",
         longname="reference viscosity",
     )
     temperature_species_name: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="auxspeciesname that corresponds to temperature",
     )
     thermal_formulation: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="keyword to specify viscosity formulation for the temperature species",
     )
     thermal_a2: Optional[float] = double(
         default=10.0,
         block="options",
         optional=True,
-        option_label="logical",
         longname="coefficient used in nonlinear viscosity function",
     )
     thermal_a3: Optional[float] = double(
         default=248.37,
         block="options",
         optional=True,
-        option_label="logical",
         longname="coefficient used in nonlinear viscosity function",
     )
     thermal_a4: Optional[float] = double(
         default=133.15,
         block="options",
         optional=True,
-        option_label="logical",
         longname="coefficient used in nonlinear viscosity function",
     )
     viscosity_file: Optional[Path] = file(

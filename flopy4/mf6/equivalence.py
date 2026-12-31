@@ -1,10 +1,9 @@
 """Logical equivalence comparison for MF6 components (Tier E normalization).
 
-Uses option classifications (``logical``, ``mixed``, ``layout``, ``directive``)
-recorded on generated field metadata so cross-engine comparisons (for example,
-FloPy 3 vs. FloPy 4 workspaces) require logical options and data to match while
-ignoring output directives and layout options that don't change what stored
-values mean.
+Uses option classifications (``layout``, ``directive``, ``mixed``; ``logical``
+when omitted) recorded on generated field metadata so cross-engine comparisons
+(for example, FloPy 3 vs. FloPy 4 workspaces) require logical and layout
+options and data to match while ignoring output directives.
 """
 
 from __future__ import annotations
@@ -32,15 +31,10 @@ _IGNORED_FIELDS = frozenset(
 def is_logical_option(field: attrs.Attribute, component_name: str = "") -> bool:
     """Return True if an option must match for two components to be equivalent.
 
-    Options labelled ``"directive"`` never need to match. Options labelled
-    ``"layout"`` need to match only if they change what other stored values mean,
-    as ``K22OVERK`` does for ``K22``. Generated option fields carry
-    ``option_label`` and ``affects_values`` in field metadata.
+    Options labelled ``"directive"`` are ignored. Logical options (which omit
+    ``option_label``) and ``"layout"`` / ``"mixed"`` options are compared.
     """
-    label = field.metadata.get("option_label")
-    if label == "layout":
-        return bool(field.metadata.get("affects_values"))
-    return label != "directive"
+    return field.metadata.get("option_label") != "directive"
 
 
 def _materialize(value: Any) -> Any:
@@ -199,10 +193,9 @@ def logical_diff(
 ) -> list[str]:
     """Return logical differences between two MF6 component trees.
 
-    Ignores output directives and layout options that don't affect the meaning of
-    stored values (classified by the logical spec), filenames, array control-record
-    encodings, and string casing. Requires logical options, dimensions, arrays (within float
-    tolerances), and list data to match.
+    Ignores output directives, filenames, array control-record encodings, and
+    string casing. Requires logical and layout options, dimensions, arrays
+    (within float tolerances), and list data to match.
 
     Parameters
     ----------

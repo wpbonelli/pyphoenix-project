@@ -1251,7 +1251,7 @@ def test_tagged_file_list_is_child_list(tmp_path, all_dfns, name, field, cls, ke
     text = "".join(spec.outpath.read_text().split())
     assert (
         f'{field}:list[{cls}]=child(block="options",keyword="{keyword}",direction="in",'
-        'option_label="logical",affects_values=True,default=attrs.Factory(list)'
+        "default=attrs.Factory(list)"
     ) in text
 
 

@@ -89,7 +89,6 @@ class Olf(ModelMethods, Model):
         default=None,
         converter=Newtonoptions.convert,
         block="options",
-        option_label="logical",
     )
     disv1d: Optional[Disv1d] = child(block="packages", row=("ftype", "filename", "name"))
     dis2d: Optional[Dis2d] = child(block="packages", row=("ftype", "filename", "name"))

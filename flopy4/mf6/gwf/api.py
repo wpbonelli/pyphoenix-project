@@ -29,7 +29,6 @@ class Api(Package):
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
@@ -59,7 +58,6 @@ class Api(Package):
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
     )
     maxbound: Optional[int] = integer(
         default=0,

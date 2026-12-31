@@ -215,14 +215,12 @@ class Lak(Package):
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
-        option_label="logical",
         longname="keyword to specify aux variables",
     )
     boundnames: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
@@ -289,12 +287,7 @@ class Lak(Package):
         option_label="directive",
     )
     ts: list[Ts] = child(
-        block="options",
-        keyword="ts6",
-        direction="in",
-        option_label="logical",
-        affects_values=True,
-        default=attrs.Factory(list),
+        block="options", keyword="ts6", direction="in", default=attrs.Factory(list)
     )
     obs: Optional[Obs] = child(
         block="options", keyword="obs6", direction="in", option_label="directive"
@@ -303,34 +296,29 @@ class Lak(Package):
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
     )
     surfdep: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="surface depression depth",
     )
     implicit: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="solve lake stage in the groundwater flow matrix",
     )
     maximum_iterations: Optional[int] = integer(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="LAK Newton-Raphson iterations",
     )
     maximum_stage_change: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="stage closure tolerance",
     )
     time_conversion: Optional[float] = double(
@@ -338,7 +326,6 @@ class Lak(Package):
         block="options",
         optional=True,
         option_label="layout",
-        affects_values=True,
         longname="time conversion factor",
     )
     length_conversion: Optional[float] = double(
@@ -346,7 +333,6 @@ class Lak(Package):
         block="options",
         optional=True,
         option_label="layout",
-        affects_values=True,
         longname="length conversion factor",
     )
     nlakes: Optional[int] = integer(
@@ -374,6 +360,7 @@ class Lak(Package):
         default=None,
         block="connectiondata",
         tagged=False,
+        write_if_empty=True,
     )
     tables: Optional[list[Tables]] = list_(
         default=None,

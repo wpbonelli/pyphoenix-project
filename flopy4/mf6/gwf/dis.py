@@ -24,7 +24,6 @@ class Dis(DisMethods, DimsProviderMethods, Package):
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="model length units",
     )
     nogrb: bool = keyword(
@@ -47,21 +46,18 @@ class Dis(DisMethods, DimsProviderMethods, Package):
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="x-position of the model grid origin",
     )
     yorigin: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="y-position of the model grid origin",
     )
     angrot: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="rotation angle",
     )
     export_array_ascii: bool = keyword(
@@ -82,7 +78,6 @@ class Dis(DisMethods, DimsProviderMethods, Package):
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="CRS user input string",
     )
     ncf: Optional[Ncf] = child(

@@ -44,13 +44,11 @@ class Gwtgwt(Exchange):
     gwfmodelname1: str = string(
         default=None,
         block="options",
-        option_label="logical",
         longname="keyword to specify name of first corresponding GWF Model",
     )
     gwfmodelname2: str = string(
         default=None,
         block="options",
-        option_label="logical",
         longname="keyword to specify name of second corresponding GWF Model",
     )
     auxiliary: Optional[NDArray[np.str_]] = array(
@@ -58,14 +56,12 @@ class Gwtgwt(Exchange):
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
-        option_label="logical",
         longname="keyword to specify aux variables",
     )
     boundnames: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
@@ -92,26 +88,21 @@ class Gwtgwt(Exchange):
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="advective scheme",
     )
     dsp_xt3d_off: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="deactivate xt3d",
     )
     dsp_xt3d_rhs: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="xt3d on right-hand side",
     )
-    mvt: Optional[Mvt] = child(
-        block="options", keyword="mvt6", direction="in", option_label="logical"
-    )
+    mvt: Optional[Mvt] = child(block="options", keyword="mvt6", direction="in")
     obs: Optional[Obs] = child(
         block="options", keyword="obs6", direction="in", option_label="directive"
     )

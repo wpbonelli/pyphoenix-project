@@ -75,7 +75,7 @@ class Sfr(Package):
         ifno: int = integer(index=True, pk=True)
         cellid: Optional[tuple[int, ...]] = cellid_(allow_zero=True)
         rlen: float = double()
-        rwid: Union[float, TimeSeriesRef] = double(time_series=True)
+        rwid: float = double()
         rgrd: float = double()
         rtp: float = double()
         rbth: float = double()
@@ -137,11 +137,6 @@ class Sfr(Package):
         manning: Union[float, TimeSeriesRef] = double(time_series=True)
 
     @attrs.define
-    class Width(Item):
-        _keyword: ClassVar[str] = "width"
-        width: Union[float, TimeSeriesRef] = double(time_series=True)
-
-    @attrs.define
     class Stage(Item):
         _keyword: ClassVar[str] = "stage"
         stage: Union[float, TimeSeriesRef] = double(time_series=True)
@@ -193,20 +188,18 @@ class Sfr(Package):
     @attrs.define
     class StressPeriodData(Item):
         ifno: int = integer(index=True, fk="packagedata.ifno")
-        sfrsetting: "Sfr.Status | Sfr.Bedk | Sfr.Manning | Sfr.Width | Sfr.Stage | Sfr.Inflow | Sfr.Rainfall | Sfr.Evaporation | Sfr.Runoff | Sfr.Diversion | Sfr.UpstreamFraction | Sfr.CrossSection | Sfr.Auxiliary" = union()  # noqa: E501
+        sfrsetting: "Sfr.Status | Sfr.Bedk | Sfr.Manning | Sfr.Stage | Sfr.Inflow | Sfr.Rainfall | Sfr.Evaporation | Sfr.Runoff | Sfr.Diversion | Sfr.UpstreamFraction | Sfr.CrossSection | Sfr.Auxiliary" = union()  # noqa: E501
 
     storage: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="activate reach storage",
     )
     ats_courant: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="target Courant number for adaptive time stepping",
     )
     auxiliary: Optional[NDArray[np.str_]] = array(
@@ -214,14 +207,12 @@ class Sfr(Package):
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
-        option_label="logical",
         longname="keyword to specify aux variables",
     )
     boundnames: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
@@ -288,12 +279,7 @@ class Sfr(Package):
         option_label="directive",
     )
     ts: list[Ts] = child(
-        block="options",
-        keyword="ts6",
-        direction="in",
-        option_label="logical",
-        affects_values=True,
-        default=attrs.Factory(list),
+        block="options", keyword="ts6", direction="in", default=attrs.Factory(list)
     )
     obs: Optional[Obs] = child(
         block="options", keyword="obs6", direction="in", option_label="directive"
@@ -302,27 +288,23 @@ class Sfr(Package):
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
     )
     maximum_picard_iterations: Optional[int] = integer(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="SFR picard iterations",
     )
     maximum_iterations: Optional[int] = integer(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="SFR Newton-Raphson iterations",
     )
     maximum_depth_change: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="depth closure tolerance",
     )
     unit_conversion: Optional[float] = double(
@@ -330,7 +312,6 @@ class Sfr(Package):
         block="options",
         optional=True,
         option_label="layout",
-        affects_values=True,
         longname="conversion factor",
     )
     length_conversion: Optional[float] = double(
@@ -338,7 +319,6 @@ class Sfr(Package):
         block="options",
         optional=True,
         option_label="layout",
-        affects_values=True,
         longname="length conversion factor",
     )
     time_conversion: Optional[float] = double(
@@ -346,7 +326,6 @@ class Sfr(Package):
         block="options",
         optional=True,
         option_label="layout",
-        affects_values=True,
         longname="time conversion factor",
     )
     nreaches: Optional[int] = integer(
@@ -399,7 +378,6 @@ SfrInitialstages = Sfr.Initialstages
 SfrStatus = Sfr.Status
 SfrBedk = Sfr.Bedk
 SfrManning = Sfr.Manning
-SfrWidth = Sfr.Width
 SfrStage = Sfr.Stage
 SfrInflow = Sfr.Inflow
 SfrRainfall = Sfr.Rainfall

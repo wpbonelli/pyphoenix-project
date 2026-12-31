@@ -24,43 +24,31 @@ class Est(Package):
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="activate zero-order decay in aqueous phase",
     )
     zero_order_decay_solid: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="activate zero-order decay in solid phase",
     )
     density_water: Optional[float] = double(
         default=1000.0,
         block="options",
         optional=True,
-        option_label="logical",
         longname="density of water",
     )
     heat_capacity_water: Optional[float] = double(
         default=4184.0,
         block="options",
         optional=True,
-        option_label="logical",
         longname="heat capacity of water",
     )
     latent_heat_vaporization: Optional[float] = double(
         default=2453500.0,
         block="options",
         optional=True,
-        option_label="logical",
         longname="latent heat of vaporization",
-    )
-    export_array_netcdf: bool = keyword(
-        default=False,
-        block="options",
-        optional=True,
-        option_label="directive",
-        longname="export array variables to netcdf output files.",
     )
     porosity: FloatArrayLike = array(
         default=None,

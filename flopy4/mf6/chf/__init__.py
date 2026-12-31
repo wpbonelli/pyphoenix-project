@@ -87,7 +87,6 @@ class Chf(ModelMethods, Model):
         default=None,
         converter=Newtonoptions.convert,
         block="options",
-        option_label="logical",
     )
     disv1d: Optional[Disv1d] = child(block="packages", row=("ftype", "filename", "name"))
     cdb: list[Cdb] = child(

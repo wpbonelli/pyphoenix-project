@@ -50,47 +50,39 @@ class Npf(Package):
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="conductance weighting option",
     )
     thickstrt: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
-        affects_values=True,
         longname="keyword to activate THICKSTRT option",
     )
     cvoptions: Optional[Cvoptions] = record(
         default=None,
         converter=Cvoptions.convert,
         block="options",
-        option_label="logical",
     )
     perched: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="keyword to activate PERCHED option",
     )
     rewet: Optional[Rewet] = record(
         default=None,
         converter=Rewet.convert,
         block="options",
-        option_label="logical",
     )
     xt3doptions: Optional[Xt3doptions] = record(
         default=None,
         converter=Xt3doptions.convert,
         block="options",
-        option_label="logical",
     )
     highest_cell_saturation: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="keyword to activate HIGHEST_CELL_SATURATION option",
     )
     save_specific_discharge: bool = keyword(
@@ -112,7 +104,6 @@ class Npf(Package):
         block="options",
         optional=True,
         option_label="layout",
-        affects_values=True,
         longname="keyword to indicate that specified K22 is a ratio",
     )
     k33overk: bool = keyword(
@@ -120,12 +111,9 @@ class Npf(Package):
         block="options",
         optional=True,
         option_label="layout",
-        affects_values=True,
         longname="keyword to indicate that specified K33 is a ratio",
     )
-    tvk: Optional[Tvk] = child(
-        block="options", keyword="tvk6", direction="in", option_label="logical"
-    )
+    tvk: Optional[Tvk] = child(block="options", keyword="tvk6", direction="in")
     export_array_ascii: bool = keyword(
         default=False,
         block="options",

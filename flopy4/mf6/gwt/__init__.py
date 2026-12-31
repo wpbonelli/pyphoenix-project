@@ -96,7 +96,6 @@ class Gwt(ModelMethods, Model):
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="flag to scale X and RHS",
     )
     netcdf_mesh2d_file: Optional[Path] = file(

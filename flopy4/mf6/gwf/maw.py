@@ -102,17 +102,6 @@ class Maw(Package):
         status: str = string()
 
     @attrs.define
-    class ConnectionStatus(Item):
-        _keyword: ClassVar[str] = "connection_status"
-        icon: int = integer(index=True, fk="connectiondata.icon", scope="ifno")
-        connstatus: str = string()
-
-    @attrs.define
-    class Bottom(Item):
-        _keyword: ClassVar[str] = "bottom"
-        bottom: float = double()
-
-    @attrs.define
     class FlowingWell(Item):
         _keyword: ClassVar[str] = "flowing_well"
         fwelev: float = double()
@@ -155,21 +144,19 @@ class Maw(Package):
     @attrs.define
     class StressPeriodData(Item):
         ifno: int = integer(index=True, fk="packagedata.ifno")
-        mawsetting: "Maw.Status | Maw.ConnectionStatus | Maw.Bottom | Maw.FlowingWell | Maw.Rate | Maw.WellHead | Maw.HeadLimit | Maw.Shutoff | Maw.RateScaling | Maw.Auxiliary" = union()  # noqa: E501
+        mawsetting: "Maw.Status | Maw.FlowingWell | Maw.Rate | Maw.WellHead | Maw.HeadLimit | Maw.Shutoff | Maw.RateScaling | Maw.Auxiliary" = union()  # noqa: E501
 
     auxiliary: Optional[NDArray[np.str_]] = array(
         default=None,
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
-        option_label="logical",
         longname="keyword to specify aux variables",
     )
     boundnames: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
@@ -230,42 +217,36 @@ class Maw(Package):
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="deactivate well storage",
     )
     flow_correction: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="activate flow correction",
     )
     non_vertical_wells: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="activate non-vertical well connections",
     )
     flowing_wells: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="activate flowing wells",
     )
     shutdown_theta: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="shutdown theta",
     )
     shutdown_kappa: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="shutdown kappa",
     )
     mfrcsv_file: Optional[Path] = file(
@@ -278,12 +259,7 @@ class Maw(Package):
         option_label="directive",
     )
     ts: list[Ts] = child(
-        block="options",
-        keyword="ts6",
-        direction="in",
-        option_label="logical",
-        affects_values=True,
-        default=attrs.Factory(list),
+        block="options", keyword="ts6", direction="in", default=attrs.Factory(list)
     )
     obs: Optional[Obs] = child(
         block="options", keyword="obs6", direction="in", option_label="directive"
@@ -292,7 +268,6 @@ class Maw(Package):
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
     )
     nmawwells: Optional[int] = integer(
         default=None,
@@ -331,8 +306,6 @@ MawPackagedata = Maw.Packagedata
 MawConnectiondata = Maw.Connectiondata
 MawAngledata = Maw.Angledata
 MawStatus = Maw.Status
-MawConnectionStatus = Maw.ConnectionStatus
-MawBottom = Maw.Bottom
 MawFlowingWell = Maw.FlowingWell
 MawRate = Maw.Rate
 MawWellHead = Maw.WellHead

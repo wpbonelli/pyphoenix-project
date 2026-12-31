@@ -45,7 +45,6 @@ class Chfgwf(Exchange):
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="keyword to indicate conductance is fixed",
     )
     obs: Optional[Obs] = child(

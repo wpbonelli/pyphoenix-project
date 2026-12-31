@@ -61,7 +61,6 @@ class Prp(Package):
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
@@ -74,38 +73,18 @@ class Prp(Package):
         default=1e-05,
         block="options",
         optional=True,
-        option_label="logical",
         longname="exit solve tolerance",
     )
     local_z: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
-        affects_values=True,
         longname="whether to use local z coordinates",
-    )
-    local_xy: bool = keyword(
-        default=False,
-        block="options",
-        optional=True,
-        option_label="layout",
-        affects_values=True,
-        longname="whether to use local x and y coordinates",
-    )
-    local_xy_offset: bool = keyword(
-        default=False,
-        block="options",
-        optional=True,
-        option_label="layout",
-        affects_values=True,
-        longname="whether to use local x and y offsets",
     )
     extend_tracking: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="whether to extend tracking beyond the end of the simulation",
     )
     track_file: Optional[Path] = file(
@@ -130,56 +109,48 @@ class Prp(Package):
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="stop time",
     )
     stoptraveltime: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="stop travel time",
     )
     stop_at_weak_sink: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="stop at weak sink",
     )
     istopzone: Optional[int] = integer(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="stop zone number",
     )
     drape: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="drape",
     )
     dry_tracking_method: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="what to do in dry-but-active cells",
     )
     release_time_tolerance: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="release time coincidence tolerance",
     )
     release_time_frequency: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="release time frequency",
     )
     coordinate_check_method: Optional[str] = string(

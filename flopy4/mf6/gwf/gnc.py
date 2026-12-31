@@ -40,7 +40,6 @@ class Gnc(Package):
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="use explicit GNC formulation",
     )
     numgnc: Optional[int] = integer(

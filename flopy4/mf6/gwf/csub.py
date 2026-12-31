@@ -97,7 +97,6 @@ class Csub(Package):
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
@@ -117,28 +116,24 @@ class Csub(Package):
         default=9806.65,
         block="options",
         optional=True,
-        option_label="logical",
         longname="unit weight of water",
     )
     beta: Optional[float] = double(
         default=4.6512e-10,
         block="options",
         optional=True,
-        option_label="logical",
         longname="compressibility of water",
     )
     elastic_inelastic_smoothing: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="elastic to inelastic smoothing",
     )
     strict_effective_stress: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="terminate on negative effective stress",
     )
     head_based: bool = keyword(
@@ -146,7 +141,6 @@ class Csub(Package):
         block="options",
         optional=True,
         option_label="mixed",
-        affects_values=True,
         longname="keyword to indicate the head-based formulation will be used",
     )
     initial_preconsolidation_head: bool = keyword(
@@ -154,14 +148,12 @@ class Csub(Package):
         block="options",
         optional=True,
         option_label="layout",
-        affects_values=True,
         longname="keyword to indicate that preconsolidation heads will be specified",
     )
     ndelaycells: Optional[int] = integer(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="number of interbed cell nodes",
     )
     compression_indices: bool = keyword(
@@ -169,14 +161,12 @@ class Csub(Package):
         block="options",
         optional=True,
         option_label="layout",
-        affects_values=True,
         longname="keyword to indicate CR and CC are read instead of SSE and SSV",
     )
     update_material_properties: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="keyword to indicate material properties can change during the simulations",
     )
     cell_fraction: bool = keyword(
@@ -184,7 +174,6 @@ class Csub(Package):
         block="options",
         optional=True,
         option_label="layout",
-        affects_values=True,
         longname="keyword to indicate cell fraction interbed thickness",
     )
     specified_initial_interbed_state: bool = keyword(
@@ -192,7 +181,6 @@ class Csub(Package):
         block="options",
         optional=True,
         option_label="layout",
-        affects_values=True,
         longname="keyword to indicate that absolute initial states will be specified",
     )
     specified_initial_preconsolidation_stress: bool = keyword(
@@ -200,7 +188,6 @@ class Csub(Package):
         block="options",
         optional=True,
         option_label="layout",
-        affects_values=True,
         longname=(
             "keyword to indicate that absolute initial preconsolidation stresses (head) will be "
             "specified"
@@ -211,14 +198,12 @@ class Csub(Package):
         block="options",
         optional=True,
         option_label="layout",
-        affects_values=True,
         longname="keyword to indicate that absolute initial delay bed heads will be specified",
     )
     effective_stress_lag: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname=(
             "keyword to indicate that specific storage will be calculate using the effective "
             "stress from the previous time step"
@@ -306,22 +291,10 @@ class Csub(Package):
         option_label="directive",
     )
     ts: list[Ts] = child(
-        block="options",
-        keyword="ts6",
-        direction="in",
-        option_label="logical",
-        affects_values=True,
-        default=attrs.Factory(list),
+        block="options", keyword="ts6", direction="in", default=attrs.Factory(list)
     )
     obs: Optional[Obs] = child(
         block="options", keyword="obs6", direction="in", option_label="directive"
-    )
-    export_array_netcdf: bool = keyword(
-        default=False,
-        block="options",
-        optional=True,
-        option_label="directive",
-        longname="export array variables to netcdf output files.",
     )
     ninterbeds: Optional[int] = integer(
         default=None,

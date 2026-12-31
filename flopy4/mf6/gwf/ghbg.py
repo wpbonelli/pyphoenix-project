@@ -40,15 +40,12 @@ class Ghbg(Package):
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
-        option_label="logical",
         longname="keyword to specify aux variables",
     )
     auxmultname: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
-        affects_values=True,
         longname="name of auxiliary variable for multiplier",
     )
     print_input: bool = keyword(
@@ -79,7 +76,6 @@ class Ghbg(Package):
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
     )
     export_array_netcdf: bool = keyword(
         default=False,

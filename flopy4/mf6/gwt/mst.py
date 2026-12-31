@@ -25,21 +25,18 @@ class Mst(Package):
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="activate first-order decay",
     )
     zero_order_decay: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
         longname="activate zero-order decay",
     )
     sorption: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="activate sorption",
     )
     sorbate_file: Optional[Path] = file(

@@ -63,22 +63,18 @@ class Wel(Package):
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
-        option_label="logical",
         longname="keyword to specify aux variables",
     )
     auxmultname: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
-        affects_values=True,
         longname="name of auxiliary variable for multiplier",
     )
     boundnames: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
@@ -105,7 +101,6 @@ class Wel(Package):
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="cell fractional thickness for reduced pumping",
     )
     afrcsv_file: Optional[Path] = file(
@@ -122,24 +117,16 @@ class Wel(Package):
         block="options",
         optional=True,
         option_label="layout",
-        affects_values=True,
         longname="flow reduction length keyword",
     )
     auto_flow_reduce_auxname: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
-        affects_values=True,
         longname="name of auxiliary variable for the per-well AUTO_FLOW_REDUCE value",
     )
     ts: list[Ts] = child(
-        block="options",
-        keyword="ts6",
-        direction="in",
-        option_label="logical",
-        affects_values=True,
-        default=attrs.Factory(list),
+        block="options", keyword="ts6", direction="in", default=attrs.Factory(list)
     )
     obs: Optional[Obs] = child(
         block="options", keyword="obs6", direction="in", option_label="directive"
@@ -148,7 +135,6 @@ class Wel(Package):
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
     )
     stress_period_data: Optional[dict[int, list[StressPeriodData]]] = list_(
         default=None,

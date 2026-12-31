@@ -111,7 +111,6 @@ class FieldKwargs(TypedDict, total=False):
     tagged: bool
     when: str | None
     option_label: OptionLabel | None
-    affects_values: bool
 
 
 def _pipe(*hooks):
@@ -132,7 +131,6 @@ def _field(type_: str, kwargs: FieldKwargs, **attributes) -> Any:
         "tagged",
         "when",
         "option_label",
-        "affects_values",
     ):
         if kwargs.get(key):
             metadata[key] = kwargs[key]  # type: ignore[literal-required]
@@ -589,7 +587,6 @@ def child(
     row: tuple[str, ...] | None = None,
     hosts: tuple[tuple[str, str], ...] | None = None,
     option_label: OptionLabel | None = None,
-    affects_values: bool = False,
 ):
     """A child component field: the component itself, standing in for the
     DFN field that names its file. A child named by a file record
@@ -612,8 +609,6 @@ def child(
         metadata["direction"] = direction
     if option_label:
         metadata["option_label"] = option_label
-    if affects_values:
-        metadata["affects_values"] = True
     return attrs.field(
         default=default,
         converter=converter or attrs.Converter(coerce_child, takes_self=True, takes_field=True),

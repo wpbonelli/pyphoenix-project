@@ -51,22 +51,18 @@ class Ghb(Package):
         converter=attrs.converters.optional(to_array(np.str_)),
         block="options",
         optional=True,
-        option_label="logical",
         longname="keyword to specify aux variables",
     )
     auxmultname: Optional[str] = string(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
-        affects_values=True,
         longname="name of auxiliary variable for multiplier",
     )
     boundnames: bool = keyword(
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
     )
     print_input: bool = keyword(
         default=False,
@@ -90,12 +86,7 @@ class Ghb(Package):
         longname="save GHB flows to budget file",
     )
     ts: list[Ts] = child(
-        block="options",
-        keyword="ts6",
-        direction="in",
-        option_label="logical",
-        affects_values=True,
-        default=attrs.Factory(list),
+        block="options", keyword="ts6", direction="in", default=attrs.Factory(list)
     )
     obs: Optional[Obs] = child(
         block="options", keyword="obs6", direction="in", option_label="directive"
@@ -104,7 +95,6 @@ class Ghb(Package):
         default=False,
         block="options",
         optional=True,
-        option_label="logical",
     )
     stress_period_data: Optional[dict[int, list[StressPeriodData]]] = list_(
         default=None,

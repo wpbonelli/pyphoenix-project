@@ -52,12 +52,7 @@ class Tvk(Package):
         longname="print input to listing file",
     )
     ts: list[Ts] = child(
-        block="options",
-        keyword="ts6",
-        direction="in",
-        option_label="logical",
-        affects_values=True,
-        default=attrs.Factory(list),
+        block="options", keyword="ts6", direction="in", default=attrs.Factory(list)
     )
     stress_period_data: Optional[dict[int, list[StressPeriodData]]] = list_(
         default=None,

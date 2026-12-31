@@ -40,7 +40,6 @@ class Ims(Solution):
         block="options",
         optional=True,
         option_label="layout",
-        affects_values=True,
         longname="solver complexity",
     )
     csv_outer_output_file: Optional[Path] = file(
@@ -65,13 +64,11 @@ class Ims(Solution):
         default=None,
         converter=NoPtc.convert,
         block="options",
-        option_label="logical",
     )
     ats_outer_maximum_fraction: Optional[float] = double(
         default=None,
         block="options",
         optional=True,
-        option_label="logical",
         longname="fraction of outer maximum used with ats",
     )
     outer_dvclose: Optional[float] = double(
