@@ -19,7 +19,6 @@ from pathlib import Path
 from typing import NamedTuple
 
 _MF6_ROOT = Path(__file__).parent
-_DFN_SCHEMA_VERSION = "2.0.0.dev3"
 _DEFAULT_REPO = "MODFLOW-ORG/modflow6"
 _CONTRACT = "_contract.py"
 # Where syncs before the typed reader stopped needing DFNs stored them.
@@ -218,14 +217,19 @@ def _install_mf6(
     raise SyncError(f"Installing mf6 for {release_id} didn't produce an mf6 executable.")
 
 
-def _contract_text(mf6_version: str, commit: str | None, files: Iterable[str]) -> str:
+def _contract_text(
+    mf6_version: str,
+    commit: str | None,
+    schema_version: str,
+    files: Iterable[str],
+) -> str:
     lines = "".join(f'    "{f}",\n' for f in sorted(files))
     commit_repr = "None" if commit is None else f'"{commit}"'
     return (
         f"{_GENERATED_HEADER}\n"
         f'MF6_VERSION = "{mf6_version}"\n'
         f"DFN_COMMIT = {commit_repr}\n"
-        f'DFN_SCHEMA_VERSION = "{_DFN_SCHEMA_VERSION}"\n'
+        f'DFN_SCHEMA_VERSION = "{schema_version}"\n'
         f"GENERATED_FILES = (\n{lines})\n"
     )
 
@@ -513,10 +517,8 @@ def sync(
         )
 
     with warnings.catch_warnings():
-        warnings.filterwarnings("ignore", message=".*modflow_devtools.dfns.*experimental.*")
         warnings.filterwarnings("ignore", message=".*modflow_devtools.spec.*experimental.*")
-        from modflow_devtools.dfns import RemoteDfnRegistry
-        from modflow_devtools.spec import LocalSpecRegistry, convert_dfns
+        from modflow_devtools.spec import LocalSpecRegistry, RemoteSpecRegistry, SpecRegistry
 
     from flopy4.mf6.utils.codegen.make import make_modules, make_package_inits
 
@@ -530,8 +532,7 @@ def sync(
         # not a release ID.
         if isinstance(source, PathLike) or ("/" in str(source) and "@" not in str(source)):
             raise FileNotFoundError(f"DFN directory not found: {path}")
-    local_spec_registry = None
-    remote_dfn_registry = None
+    registry: SpecRegistry
     if path is not None and path.is_dir():
         if install:
             raise ValueError("Can't install a binary for local DFNs; install one separately.")
@@ -539,7 +540,7 @@ def sync(
             print(f"Generating flopy4.mf6 from local DFNs: {path}")
         if not any(path.glob("*.dfn")) and not any(path.glob("*.toml")):
             raise SyncError(f"No .dfn or .toml files in {path}")
-        local_spec_registry = LocalSpecRegistry(path=path)
+        registry = LocalSpecRegistry(path=path)
         source = str(path)
         version = mf6_version or _local_mf6_version(path)
         commit = _local_commit(path)
@@ -553,21 +554,22 @@ def sync(
             raise ValueError(
                 f"source must be 'owner/repo@ref', a ref, or a local directory; got: {release_id!r}"
             )
-        remote_dfn_registry = RemoteDfnRegistry(release_id=release_id)
+        remote_registry = RemoteSpecRegistry(release_id=release_id)
         owner_repo, ref = release_id.split("@", 1)
         if ref == "latest":
             # "latest" isn't a git ref: pin the release it points to.
-            tag = remote_dfn_registry.latest_tag()
+            tag = remote_registry.latest_tag()
             if not tag or tag == "latest":
                 raise SyncError(f"Couldn't resolve the latest release of {owner_repo}.")
             release_id = f"{owner_repo}@{tag}"
-            remote_dfn_registry = RemoteDfnRegistry(release_id=release_id)
+            remote_registry = RemoteSpecRegistry(release_id=release_id)
         source = release_id
-        version = mf6_version or remote_dfn_registry.latest_tag() or "unknown"
+        version = mf6_version or remote_registry.latest_tag() or "unknown"
         # Branch refs are mutable: always re-fetch unless the version is a
         # pinned semver tag (first char is a digit).
         is_branch = not version[0].isdigit()
-        _populate_remote_cache(remote_dfn_registry, release_id, force=force or is_branch)
+        _populate_remote_cache(remote_registry, release_id, force=force or is_branch)
+        registry = remote_registry
         commit = _remote_commit(release_id)
 
     if version == "unknown":
@@ -592,11 +594,7 @@ def sync(
 
     from flopy4.mf6.utils.codegen.dfn2py import _SKIP, check_mixins
 
-    if local_spec_registry is not None:
-        spec = local_spec_registry.spec()
-    else:
-        assert remote_dfn_registry is not None
-        spec = convert_dfns(remote_dfn_registry.spec(schema_version=_DFN_SCHEMA_VERSION))
+    spec = registry.spec()
     dfns = spec.components
     check_mixins(dfns)
     outdir.mkdir(parents=True, exist_ok=True)
@@ -648,7 +646,9 @@ def sync(
         }
         if verbose:
             print(f"Generated {len(grammars)} grammars")
-        (stage / _CONTRACT).write_text(_contract_text(version, commit, generated))
+        (stage / _CONTRACT).write_text(
+            _contract_text(version, commit, spec.schema_version, generated)
+        )
         _swap(
             stage,
             outdir,

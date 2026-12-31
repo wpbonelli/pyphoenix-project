@@ -5,14 +5,12 @@ import sys
 from os import PathLike
 from pathlib import Path
 
-from modflow_devtools.spec import Component, convert_dfns
+from modflow_devtools.spec import Component
 
 from flopy4.mf6.codec.reader.grammar import make_grammars
 
 _GRAMMAR_MODULE = Path(__file__).parent / "grammar"
 _GRAMMAR_GEN_DIR = _GRAMMAR_MODULE / "generated"
-
-_DFN_SCHEMA_VERSION = "2.0.0.dev3"
 
 
 def make(dfns: dict[str, Component], outdir: str | PathLike):
@@ -45,10 +43,10 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    from modflow_devtools.dfns import LocalDfnRegistry
+    from modflow_devtools.spec import LocalSpecRegistry
 
-    registry = LocalDfnRegistry(path=Path(args.dfndir))
-    dfns = convert_dfns(registry.spec(schema_version=_DFN_SCHEMA_VERSION)).components
+    registry = LocalSpecRegistry(path=Path(args.dfndir))
+    dfns = registry.spec().components
 
     try:
         make(dfns, args.outdir)

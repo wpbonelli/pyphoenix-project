@@ -536,10 +536,10 @@ def fake_install(monkeypatch, tmp_path):
 )
 def test_install(dfn_path, outdir, monkeypatch, fake_install, ref, repo, version):
     """--install installs the binary matching the source, before generating."""
-    from modflow_devtools.dfns import RemoteDfnRegistry
+    from modflow_devtools.spec import RemoteSpecRegistry
 
-    monkeypatch.setattr(RemoteDfnRegistry, "cache_path", property(lambda self: dfn_path))
-    monkeypatch.setattr(RemoteDfnRegistry, "latest_tag", lambda self: ref)
+    monkeypatch.setattr(RemoteSpecRegistry, "cache_path", property(lambda self: dfn_path))
+    monkeypatch.setattr(RemoteSpecRegistry, "latest_tag", lambda self: ref)
     monkeypatch.setattr("flopy4.mf6._compat._query_mf6_version", lambda exe: None)
     result = sync(ref, install=True, bindir=outdir / "bin", outdir=outdir)
     assert fake_install == [
@@ -624,9 +624,9 @@ def test_cli_wraps_sync(monkeypatch, tmp_path, capsys):
 
 
 def test_install_version_mismatch_warns(dfn_path, outdir, monkeypatch, fake_install):
-    from modflow_devtools.dfns import RemoteDfnRegistry
+    from modflow_devtools.spec import RemoteSpecRegistry
 
-    monkeypatch.setattr(RemoteDfnRegistry, "cache_path", property(lambda self: dfn_path))
+    monkeypatch.setattr(RemoteSpecRegistry, "cache_path", property(lambda self: dfn_path))
     monkeypatch.setattr("flopy4.mf6._compat._query_mf6_version", lambda exe: "6.5.0")
     with pytest.warns(UserWarning, match="reports MF6 6.5.0"):
         sync("6.6.0", mf6_version="6.6.0", install=True, outdir=outdir)
@@ -634,10 +634,10 @@ def test_install_version_mismatch_warns(dfn_path, outdir, monkeypatch, fake_inst
 
 def test_latest_pins_tag(dfn_path, outdir, monkeypatch, fake_install):
     """ "latest" isn't a git ref: sync pins the release it points to."""
-    from modflow_devtools.dfns import RemoteDfnRegistry
+    from modflow_devtools.spec import RemoteSpecRegistry
 
-    monkeypatch.setattr(RemoteDfnRegistry, "cache_path", property(lambda self: dfn_path))
-    monkeypatch.setattr(RemoteDfnRegistry, "latest_tag", lambda self: "6.8.1")
+    monkeypatch.setattr(RemoteSpecRegistry, "cache_path", property(lambda self: dfn_path))
+    monkeypatch.setattr(RemoteSpecRegistry, "latest_tag", lambda self: "6.8.1")
     monkeypatch.setattr("flopy4.mf6._compat._query_mf6_version", lambda exe: None)
     result = sync("latest", install=True, outdir=outdir)
     assert result.source == "MODFLOW-ORG/modflow6@6.8.1"
